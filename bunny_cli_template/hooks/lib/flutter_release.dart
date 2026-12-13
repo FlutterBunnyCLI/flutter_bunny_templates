@@ -52,6 +52,10 @@ class FlutterRelease {
   /// pulls in androidx.core 1.19 and so needs compileSdk 37.
   bool get needsCompileSdk37 => _atLeast(3, 44);
 
+  /// Flutter enables Swift Package Manager by default from 3.44; before that
+  /// iOS plugins are installed with CocoaPods.
+  bool get usesCocoaPods => !_atLeast(3, 44);
+
   bool _atLeast(int major, int minor) {
     final parts = version.split('.').map(int.parse).toList();
     return parts[0] > major || (parts[0] == major && parts[1] >= minor);

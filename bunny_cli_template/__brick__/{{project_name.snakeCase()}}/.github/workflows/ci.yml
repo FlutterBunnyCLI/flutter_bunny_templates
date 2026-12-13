@@ -28,6 +28,11 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
-        run: if [ -d test ]; then flutter test; fi
+        run: |
+          if [ -n "$(find test -name '*_test.dart' 2>/dev/null)" ]; then
+            flutter test
+          else
+            echo "No tests yet"
+          fi
       - name: Build APK
         run: flutter build apk --release --split-debug-info=debug-info

@@ -12,15 +12,20 @@ Map<String, String> sharedNetworkFiles({required bool graphql}) => {
     };
 
 const _restConstants = r'''
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 /// Endpoints and defaults for the REST API.
 ///
-/// The defaults point at JSONPlaceholder so the sample [PostService] works out
-/// of the box. Replace them with your own API.
+/// The base URL comes from `API_BASE_URL` in the loaded `.env` file (one per
+/// flavor when flavors are on), then `--dart-define=API_BASE_URL=...`, then
+/// JSONPlaceholder so the sample [PostService] works out of the box.
 abstract final class ApiConstants {
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://jsonplaceholder.typicode.com',
-  );
+  static String get baseUrl =>
+      (dotenv.isInitialized ? dotenv.maybeGet('API_BASE_URL') : null) ??
+      const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'https://jsonplaceholder.typicode.com',
+      );
 
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
@@ -35,15 +40,20 @@ abstract final class ApiConstants {
 ''';
 
 const _graphqlConstants = r'''
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 /// Endpoint and defaults for the GraphQL API.
 ///
-/// The default points at GraphQLZero (a public demo API) so the sample
-/// [PostService] works out of the box. Replace it with your own endpoint.
+/// The URL comes from `GRAPHQL_URL` in the loaded `.env` file (one per flavor
+/// when flavors are on), then `--dart-define=GRAPHQL_URL=...`, then
+/// GraphQLZero (a public demo API) so the sample [PostService] works.
 abstract final class ApiConstants {
-  static const String graphqlUrl = String.fromEnvironment(
-    'GRAPHQL_URL',
-    defaultValue: 'https://graphqlzero.almansi.me/api',
-  );
+  static String get graphqlUrl =>
+      (dotenv.isInitialized ? dotenv.maybeGet('GRAPHQL_URL') : null) ??
+      const String.fromEnvironment(
+        'GRAPHQL_URL',
+        defaultValue: 'https://graphqlzero.almansi.me/api',
+      );
 
   static const Duration timeout = Duration(seconds: 30);
 }

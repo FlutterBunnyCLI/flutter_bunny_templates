@@ -16,6 +16,7 @@ import 'package:mason/mason.dart';
 // Import helper files
 import 'lib/architecture_handler.dart';
 import 'lib/feature_generator.dart';
+import 'lib/flavor_setup.dart';
 import 'lib/flutter_release.dart';
 import 'lib/native_setup.dart';
 import 'lib/network_di_generator.dart';
@@ -146,7 +147,33 @@ void run(HookContext context) {
     modules: modules,
   );
 
+  // CocoaPods-safe Podfile on releases that still use CocoaPods
+  // (setupFlavors rewrites it with the flavor configurations).
+  if (release.usesCocoaPods) writePodfile(projectName);
+
+  // Build flavors (dev/staging/prod...), when selected.
+  setupFlavors(
+    context,
+    projectName: projectName,
+    bundleIdentifier: bundleIdentifier,
+    appDisplayName: _titleCase(projectName),
+    flavors: parseFlavors(context.vars['flavors'], _titleCase(projectName)),
+    usesCocoaPods: release.usesCocoaPods,
+  );
+
+  // `flutter test` fails on a test/ folder with no tests.
+  _removeEmptyTestDirectory(projectName);
+
   context.logger.success('Project structure created successfully!');
+}
+
+void _removeEmptyTestDirectory(String projectName) {
+  final testDir = Directory('$projectName/test');
+  if (!testDir.existsSync()) return;
+  final hasTests = testDir
+      .listSync(recursive: true)
+      .any((entity) => entity is File && entity.path.endsWith('_test.dart'));
+  if (!hasTests) testDir.deleteSync(recursive: true);
 }
 
 String _flutterCommand(HookContext context) {

@@ -1,0 +1,40 @@
+name: Template matrix
+
+# Generates apps from the brick on every supported Flutter release and checks
+# that they resolve, generate code, analyze cleanly, pass tests and build.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  matrix:
+    name: Flutter ${{ matrix.flutter }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ["3.32.8", "3.35.7", "3.38.10", "3.41.9", "3.44.9", "3.47.9", "3.50.3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          channel: stable
+          cache: true
+      - name: Install mason
+        run: |
+          dart pub global activate mason_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - name: Generate and check apps
+        env:
+          VERSIONS: path
+          BUILD: "1"
+        run: tool/test_matrix.sh

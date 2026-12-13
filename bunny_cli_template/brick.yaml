@@ -80,3 +80,8 @@ vars:
     description: Command that runs that Flutter SDK, e.g. `flutter` or `fvm spawn 3.38.10`
     default: flutter
     prompt: Command to run Flutter?
+  flavors:
+    type: string
+    description: Comma-separated build flavors, first is the default (e.g. dev,staging,prod). Blank for none.
+    default: ""
+    prompt: Build flavors? (e.g. dev,staging,prod; blank for none)

@@ -37,7 +37,7 @@ dependencies:
   equatable: ^2.0.5
   path_provider: ^2.1.1
   shared_preferences: ^2.5.2
-  flutter_secure_storage: ^11.0.0
+  flutter_secure_storage: '>=9.0.0 <12.0.0'
   cached_network_image: '>=3.4.0 <5.0.0'
   url_launcher: ^6.1.14
   
@@ -98,7 +98,10 @@ dependencies:
     pubspecContent += switch (apiClient) {
       ApiClientKind.dio => '  dio: ^5.9.0\n',
       ApiClientKind.http => '  http: ^1.7.0\n',
-      ApiClientKind.retrofit => '  dio: ^5.9.0\n  retrofit: ^4.10.0\n',
+      // retrofit_generator 10.2.0 (newest on Dart 3.8) breaks on retrofit 4.9.2+.
+      ApiClientKind.retrofit => _dartMinor(context) < 9
+          ? "  dio: ^5.9.0\n  retrofit: '>=4.4.0 <4.9.2'\n"
+          : '  dio: ^5.9.0\n  retrofit: ^4.10.0\n',
       ApiClientKind.chopper => '  chopper: ^8.4.0\n',
       ApiClientKind.graphql => '  graphql: ^5.2.4\n',
     };
@@ -109,7 +112,6 @@ dependencies:
     pubspecContent += '''
   # Clean Architecture dependencies
   dartz: ^0.10.1
-  injectable: ^3.0.0
   get_it: '>=8.0.0 <10.0.0'
 ''';
   } else if (architecture == 'MVVM') {
@@ -133,9 +135,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   build_runner: ^2.4.6
-  flutter_gen_runner: ^5.3.2
+  flutter_gen_runner: ${_dartMinor(context) < 9 ? "'>=5.8.0 <5.14.0'" : '^5.3.2'}
   flutter_launcher_icons: ^0.14.0
-  source_gen: ^4.0.0
 ''';
 
   // Add state management-specific dev dependencies
@@ -161,11 +162,6 @@ dev_dependencies:
   freezed: '>=3.0.0 <5.0.0'
 ''';
 
-  if (architecture == 'Clean Architecture') {
-    pubspecContent += '''
-  injectable_generator: ^3.0.0
-''';
-  }
 //   else if (architecture == 'MVVM') {
 //     pubspecContent += '''
 //   stacked_generator: ^1.5.1
@@ -223,4 +219,11 @@ flutter_native_splash:
   pubspecFile.writeAsStringSync(pubspecContent);
   context.logger
       .success('Generated pubspec.yaml with appropriate dependencies');
+}
+
+/// Dart minor version of the chosen Flutter release (8 for Dart 3.8).
+int _dartMinor(HookContext context) {
+  final constraint = context.vars['dart_constraint'] as String? ?? '^3.14.0';
+  final match = RegExp(r'3\.(\d+)').firstMatch(constraint);
+  return int.tryParse(match?.group(1) ?? '') ?? 14;
 }
