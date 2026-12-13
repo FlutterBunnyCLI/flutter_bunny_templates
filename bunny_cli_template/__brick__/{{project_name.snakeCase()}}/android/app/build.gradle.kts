@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "{{application_id_android}}"
-    compileSdk = flutter.compileSdkVersion
+    // androidx.core 1.19+ (pulled in by flutter_local_notifications 23) needs SDK 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
