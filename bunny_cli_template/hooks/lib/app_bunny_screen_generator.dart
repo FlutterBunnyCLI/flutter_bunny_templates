@@ -40,7 +40,11 @@ void _generateFlutterBunnyScreenFile(
   }
 
   // Generate imports based on state management and modules
-  final stateImports = _generateStateImports(stateManagement, projectName);
+  // Drop localization imports when the Localization module isn't selected.
+  final stateImports = _generateStateImports(stateManagement, projectName)
+      .split('\n')
+      .where((line) => hasLocalization || !line.contains('/core/localization/'))
+      .join('\n');
   final themeImports = hasThemeManager
       ? '''
 import 'package:$projectName/core/design_system/theme_extension/app_theme_extension.dart';
@@ -1195,11 +1199,12 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
   }
 
   // Generate the theme section widget
-  String themeText = hasLocalization ? 'context.l10n.theme' : 'Theme';
-  String lightText = hasLocalization ? 'context.l10n.lightMode' : 'Light Mode';
-  String darkText = hasLocalization ? 'context.l10n.darkMode' : 'Dark Mode';
+  String themeText = hasLocalization ? 'context.l10n.theme' : "'Theme'";
+  String lightText =
+      hasLocalization ? 'context.l10n.lightMode' : "'Light Mode'";
+  String darkText = hasLocalization ? 'context.l10n.darkMode' : "'Dark Mode'";
   String systemText =
-      hasLocalization ? 'context.l10n.systemMode' : 'System Mode';
+      hasLocalization ? 'context.l10n.systemMode' : "'System Mode'";
 
   return '''
   Widget _buildThemeSection() {
