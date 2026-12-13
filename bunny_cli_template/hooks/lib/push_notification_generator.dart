@@ -285,7 +285,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   const InitializationSettings initializationSettings =
       InitializationSettings(android: initializationSettingsAndroid);
 
-  await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+  await flutterLocalNotificationsPlugin.initialize(settings: initializationSettings);
 
   // Show notification if there is a notification payload
   if (message.notification != null) {
@@ -301,10 +301,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
         NotificationDetails(android: androidPlatformChannelSpecifics);
 
     await flutterLocalNotificationsPlugin.show(
-      message.hashCode,
-      message.notification?.title,
-      message.notification?.body,
-      platformChannelSpecifics,
+      id: message.hashCode,
+      title: message.notification?.title,
+      body: message.notification?.body,
+      notificationDetails: platformChannelSpecifics,
       payload: json.encode(message.data),
     );
   }
@@ -493,7 +493,7 @@ class LocalNotificationService {
     );
 
     await _flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: _onDidReceiveNotificationResponse,
     );
   }
@@ -521,10 +521,10 @@ class LocalNotificationService {
     );
 
     await _flutterLocalNotificationsPlugin.show(
-      notification.hashCode,
-      notification.title,
-      notification.body,
-      platformChannelSpecifics,
+      id: notification.hashCode,
+      title: notification.title,
+      body: notification.body,
+      notificationDetails: platformChannelSpecifics,
       payload: notification.payload,
     );
   }
@@ -557,7 +557,7 @@ class LocalNotificationService {
 
   /// Cancel a specific notification
   Future<void> cancelNotification(int id) async {
-    await _flutterLocalNotificationsPlugin.cancel(id);
+    await _flutterLocalNotificationsPlugin.cancel(id: id);
   }
 
   /// Cancel all notifications
@@ -773,11 +773,11 @@ void _addFirebaseDependencies(HookContext context, String projectName) {
   // Add dependencies that are missing
   List<String> missingDependencies = [];
   if (!content.contains('firebase_core:'))
-    missingDependencies.add('firebase_core: ^3.10.0');
+    missingDependencies.add('firebase_core: ^5.2.0');
   if (!content.contains('firebase_messaging:'))
-    missingDependencies.add('firebase_messaging: ^15.1.6');
+    missingDependencies.add('firebase_messaging: ^17.1.0');
   if (!content.contains('flutter_local_notifications:'))
-    missingDependencies.add('flutter_local_notifications: ^18.0.0');
+    missingDependencies.add('flutter_local_notifications: ^23.0.4');
 
   if (missingDependencies.isNotEmpty) {
     // Find the position to insert the dependencies

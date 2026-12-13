@@ -199,7 +199,7 @@ void setupStateObservability() {
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Riverpod Observer for monitoring provider state changes
-class StateObserver extends ProviderObserver {
+final class StateObserver extends ProviderObserver {
   final bool logChanges;
   final bool logCreations;
   final bool logDisposals;
@@ -220,11 +220,11 @@ class StateObserver extends ProviderObserver {
 
   @override
   void didUpdateProvider(
-    ProviderBase provider,
+    ProviderObserverContext context,
     Object? previousValue,
     Object? newValue,
-    ProviderContainer container,
   ) {
+    final provider = context.provider;
     if (logChanges && previousValue != newValue) {
       _log(
         '📊 STATE UPDATED: \${provider.name ?? provider.runtimeType}\\n'
@@ -232,42 +232,40 @@ class StateObserver extends ProviderObserver {
         '➡️ TO: \$newValue',
       );
     }
-    super.didUpdateProvider(provider, previousValue, newValue, container);
+    super.didUpdateProvider(context, previousValue, newValue);
   }
 
   @override
   void didAddProvider(
-    ProviderBase provider,
+    ProviderObserverContext context,
     Object? value,
-    ProviderContainer container,
   ) {
+    final provider = context.provider;
     if (logCreations) {
       _log(
         '🆕 PROVIDER CREATED: \${provider.name ?? provider.runtimeType}\\n'
         '📌 INITIAL VALUE: \$value',
       );
     }
-    super.didAddProvider(provider, value, container);
+    super.didAddProvider(context, value);
   }
 
   @override
-  void didDisposeProvider(
-    ProviderBase provider,
-    ProviderContainer container,
-  ) {
+  void didDisposeProvider(ProviderObserverContext context) {
+    final provider = context.provider;
     if (logDisposals) {
       _log('🗑️ PROVIDER DISPOSED: \${provider.name ?? provider.runtimeType}');
     }
-    super.didDisposeProvider(provider, container);
+    super.didDisposeProvider(context);
   }
 
   @override
   void providerDidFail(
-    ProviderBase provider,
+    ProviderObserverContext context,
     Object error,
     StackTrace stackTrace,
-    ProviderContainer container,
   ) {
+    final provider = context.provider;
     if (logErrors) {
       _log(
         '❌ PROVIDER ERROR: \${provider.name ?? provider.runtimeType}\\n'
@@ -275,7 +273,7 @@ class StateObserver extends ProviderObserver {
         '📜 STACK TRACE: \$stackTrace',
       );
     }
-    super.providerDidFail(provider, error, stackTrace, container);
+    super.providerDidFail(context, error, stackTrace);
   }
 
   $logUtility

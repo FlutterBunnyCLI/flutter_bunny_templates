@@ -423,16 +423,14 @@ class ${className}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${className}Controller, ${className}State>((ref) {
-  return ${className}Controller();
-});
+final ${featureName}Provider = NotifierProvider<${className}Controller, ${className}State>(${className}Controller.new);
 
 // Controller
-class ${className}Controller extends StateNotifier<${className}State> {
- 
-  
-  ${className}Controller() : super(const ${className}State()) {
-    fetchData();
+class ${className}Controller extends Notifier<${className}State> {
+  @override
+  ${className}State build() {
+    Future.microtask(fetchData);
+    return const ${className}State();
   }
   
   Future<void> fetchData() async {

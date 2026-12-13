@@ -30,20 +30,20 @@ dependencies:
     sdk: flutter
 
   # Core packages
-  cupertino_icons: ^1.0.6
+  cupertino_icons: ^2.0.0
   intl: any
   equatable: ^2.0.5
   path_provider: ^2.1.1
   shared_preferences: ^2.5.2
-  flutter_secure_storage: ^9.0.0
-  cached_network_image: ^3.3.0
+  flutter_secure_storage: ^11.2.0
+  cached_network_image: ^4.1.1
   url_launcher: ^6.1.14
   
   flutter_svg: ^2.0.9
-  flutter_dotenv: ^5.1.0
+  flutter_dotenv: ^6.0.2
   json_annotation: ^4.8.1
-  freezed_annotation: ^2.4.1
-  shimmer: ^3.0.0
+  freezed_annotation: ^3.1.0
+  shimmer: ^4.0.0
   dio: ^5.3.3
   logger: ^2.0.2
 ''';
@@ -52,9 +52,9 @@ dependencies:
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
   # BLoC state management
-  flutter_bloc: ^8.1.3
-  bloc: ^8.1.2
-  hydrated_bloc: ^8.0.0
+  flutter_bloc: ^9.1.3
+  bloc: ^9.2.3
+  hydrated_bloc: ^11.0.2
 ''';
   } else if (stateManagement == 'Provider') {
     pubspecContent += '''
@@ -64,7 +64,7 @@ dependencies:
   } else if (stateManagement == 'Riverpod') {
     pubspecContent += '''
   # Riverpod state management
-  flutter_riverpod: ^2.6.1
+  flutter_riverpod: ^3.0.0
 ''';
   } else if (stateManagement == 'GetX') {
     pubspecContent += '''
@@ -86,13 +86,19 @@ dependencies:
 ''';
   }
 
+  if (modules.contains('Network Layer')) {
+    pubspecContent += '''
+  internet_connection_checker: ^3.0.1
+''';
+  }
+
   // Add architecture-specific dependencies
   if (architecture == 'Clean Architecture') {
     pubspecContent += '''
   # Clean Architecture dependencies
   dartz: ^0.10.1
-  injectable: ^2.3.0
-  get_it: ^7.6.4
+  injectable: ^3.0.0
+  get_it: ^8.3.0
 ''';
   } else if (architecture == 'MVVM') {
     pubspecContent += '''
@@ -103,7 +109,7 @@ dependencies:
   } else if (architecture == 'Feature-Driven') {
     pubspecContent += '''
   # Feature-Driven Architecture dependencies
-  flutter_modular: ^6.3.2
+  flutter_modular: ^7.1.1
 ''';
   }
 
@@ -113,21 +119,17 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.6
   flutter_gen_runner: ^5.3.2
-  flutter_launcher_icons: ^0.13.1
-  source_gen: ^1.4.0
+  flutter_launcher_icons: ^0.14.4
+  source_gen: ^4.2.4
 ''';
 
   // Add state management-specific dev dependencies
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
-  bloc_test: ^9.1.4
-''';
-  } else if (stateManagement == 'Riverpod') {
-    pubspecContent += '''
-  riverpod_generator: ^2.3.5
+  bloc_test: ^10.0.2
 ''';
   } else if (stateManagement == 'MobX') {
     pubspecContent += '''
@@ -138,24 +140,12 @@ dev_dependencies:
   // Add feature-specific dev dependencies
   pubspecContent += '''
   json_serializable: ^6.7.1
-  freezed: ^2.4.5
+  freezed: ^4.0.1
 ''';
-
-  if (modules.contains('Network Layer')) {
-    pubspecContent += '''
-  internet_connection_checker: ^3.0.1
-''';
-  }
-
-  if (modules.contains('Local Storage')) {
-    pubspecContent += '''
-  hive_generator: ^2.0.1
-''';
-  }
 
   if (architecture == 'Clean Architecture') {
     pubspecContent += '''
-  injectable_generator: ^2.4.0
+  injectable_generator: ^3.1.3
 ''';
   }
 //   else if (architecture == 'MVVM') {

@@ -690,16 +690,16 @@ enum ThemeModeEnum {
 }
 
 /// Provider for theme settings
-final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeModeEnum>((ref) {
-  return ThemeNotifier();
-});
+final themeProvider = NotifierProvider<ThemeNotifier, ThemeModeEnum>(ThemeNotifier.new);
 
 /// Notifier for theme state
-class ThemeNotifier extends StateNotifier<ThemeModeEnum> {
+class ThemeNotifier extends Notifier<ThemeModeEnum> {
   static const String _themeKey = 'app_theme';
 
-  ThemeNotifier() : super(ThemeModeEnum.system) {
-    _loadTheme();
+  @override
+  ThemeModeEnum build() {
+    Future.microtask(_loadTheme);
+    return ThemeModeEnum.system;
   }
 
   /// Load theme from SharedPreferences

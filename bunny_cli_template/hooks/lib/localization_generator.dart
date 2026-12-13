@@ -681,11 +681,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 
-class LocaleNotifier extends StateNotifier<Locale> {
+class LocaleNotifier extends Notifier<Locale> {
   static const String LOCALE_KEY = 'app_locale';
   
-  LocaleNotifier() : super(const Locale('en')) {
-    _loadSavedLocale();
+  @override
+  Locale build() {
+    Future.microtask(_loadSavedLocale);
+    return const Locale('en');
   }
   
   Future<void> _loadSavedLocale() async {
@@ -715,9 +717,7 @@ class LocaleNotifier extends StateNotifier<Locale> {
   }
 }
 
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>((ref) {
-  return LocaleNotifier();
-});
+final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.new);
 
 // Extensions for use with WidgetRef in Consumer widgets
 extension LocaleRiverpodExtension on WidgetRef {

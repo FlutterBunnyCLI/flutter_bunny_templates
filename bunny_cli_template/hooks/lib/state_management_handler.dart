@@ -286,14 +286,14 @@ class ${toClassName(featureName)}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${toClassName(featureName)}Notifier, ${toClassName(featureName)}State>((ref) {
-  return ${toClassName(featureName)}Notifier();
-});
+final ${featureName}Provider = NotifierProvider<${toClassName(featureName)}Notifier, ${toClassName(featureName)}State>(${toClassName(featureName)}Notifier.new);
 
 // Notifier
-class ${toClassName(featureName)}Notifier extends StateNotifier<${toClassName(featureName)}State> {
-  ${toClassName(featureName)}Notifier() : super(const ${toClassName(featureName)}State()) {
-    fetchData();
+class ${toClassName(featureName)}Notifier extends Notifier<${toClassName(featureName)}State> {
+  @override
+  ${toClassName(featureName)}State build() {
+    Future.microtask(fetchData);
+    return const ${toClassName(featureName)}State();
   }
   
   Future<void> fetchData() async {
@@ -819,16 +819,14 @@ class ${className}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${className}ViewModel, ${className}State>((ref) {
-  return ${className}ViewModel();
-});
+final ${featureName}Provider = NotifierProvider<${className}ViewModel, ${className}State>(${className}ViewModel.new);
 
 // ViewModel
-class ${className}ViewModel extends StateNotifier<${className}State> {
-  
-  
-  ${className}ViewModel() : super(const ${className}State()) {
-    fetchData();
+class ${className}ViewModel extends Notifier<${className}State> {
+  @override
+  ${className}State build() {
+    Future.microtask(fetchData);
+    return const ${className}State();
   }
   
   Future<void> fetchData() async {
