@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:mason/mason.dart';
 
+import 'network_layer_generator.dart';
+
 /// Configures the pubspec.yaml file based on the selected architecture, state management,
 /// features, and modules
 void configurePubspec(
@@ -44,7 +46,6 @@ dependencies:
   json_annotation: ^4.8.1
   freezed_annotation: ^3.1.0
   shimmer: ^4.0.0
-  dio: ^5.3.3
   logger: ^2.0.2
 ''';
 
@@ -86,10 +87,21 @@ dependencies:
 ''';
   }
 
-  if (modules.contains('Network Layer')) {
+  final apiClient = ApiClientKind.parse(context.vars['api_client']);
+  final hasNetwork = modules.contains('Network Layer');
+
+  if (hasNetwork) {
     pubspecContent += '''
+  # Network layer (${apiClient.label})
   internet_connection_checker: ^3.0.1
 ''';
+    pubspecContent += switch (apiClient) {
+      ApiClientKind.dio => '  dio: ^5.9.0\n',
+      ApiClientKind.http => '  http: ^1.7.0\n',
+      ApiClientKind.retrofit => '  dio: ^5.9.0\n  retrofit: ^4.10.0\n',
+      ApiClientKind.chopper => '  chopper: ^8.7.1\n',
+      ApiClientKind.graphql => '  graphql: ^5.2.4\n',
+    };
   }
 
   // Add architecture-specific dependencies
@@ -135,6 +147,12 @@ dev_dependencies:
     pubspecContent += '''
   mobx_codegen: ^2.7.0
 ''';
+  }
+
+  if (hasNetwork && apiClient == ApiClientKind.retrofit) {
+    pubspecContent += '  retrofit_generator: ^10.3.3\n';
+  } else if (hasNetwork && apiClient == ApiClientKind.chopper) {
+    pubspecContent += '  chopper_generator: ^8.7.1\n';
   }
 
   // Add feature-specific dev dependencies

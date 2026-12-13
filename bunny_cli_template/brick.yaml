@@ -59,3 +59,14 @@ vars:
       - Localization
       - Push Notification
       - Theme Manager
+  api_client:
+    type: enum
+    description: HTTP client and layout for the Network Layer module
+    default: Dio
+    prompt: Which API client should the network layer use?
+    values:
+      - Dio
+      - HTTP
+      - Retrofit
+      - Chopper
+      - GraphQL
