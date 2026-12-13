@@ -25,27 +25,27 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.6.0
+  sdk: ${context.vars['dart_constraint'] ?? '^3.8.0'}
 
 dependencies:
   flutter:
     sdk: flutter
 
   # Core packages
-  cupertino_icons: ^2.0.0
+  cupertino_icons: '>=1.0.8 <3.0.0'
   intl: any
   equatable: ^2.0.5
   path_provider: ^2.1.1
   shared_preferences: ^2.5.2
-  flutter_secure_storage: ^11.2.0
-  cached_network_image: ^4.1.1
+  flutter_secure_storage: ^11.0.0
+  cached_network_image: '>=3.4.0 <5.0.0'
   url_launcher: ^6.1.14
   
   flutter_svg: ^2.0.9
-  flutter_dotenv: ^6.0.2
+  flutter_dotenv: ^6.0.0
   json_annotation: ^4.8.1
-  freezed_annotation: ^3.1.0
-  shimmer: ^4.0.0
+  freezed_annotation: ^3.0.0
+  shimmer: '>=3.0.0 <5.0.0'
   logger: ^2.0.2
 ''';
 
@@ -53,9 +53,9 @@ dependencies:
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
   # BLoC state management
-  flutter_bloc: ^9.1.3
-  bloc: ^9.2.3
-  hydrated_bloc: ^11.0.2
+  flutter_bloc: ^9.0.0
+  bloc: ^9.0.0
+  hydrated_bloc: ^11.0.0
 ''';
   } else if (stateManagement == 'Provider') {
     pubspecContent += '''
@@ -99,7 +99,7 @@ dependencies:
       ApiClientKind.dio => '  dio: ^5.9.0\n',
       ApiClientKind.http => '  http: ^1.7.0\n',
       ApiClientKind.retrofit => '  dio: ^5.9.0\n  retrofit: ^4.10.0\n',
-      ApiClientKind.chopper => '  chopper: ^8.7.1\n',
+      ApiClientKind.chopper => '  chopper: ^8.4.0\n',
       ApiClientKind.graphql => '  graphql: ^5.2.4\n',
     };
   }
@@ -110,7 +110,7 @@ dependencies:
   # Clean Architecture dependencies
   dartz: ^0.10.1
   injectable: ^3.0.0
-  get_it: ^8.3.0
+  get_it: '>=8.0.0 <10.0.0'
 ''';
   } else if (architecture == 'MVVM') {
     pubspecContent += '''
@@ -121,7 +121,7 @@ dependencies:
   } else if (architecture == 'Feature-Driven') {
     pubspecContent += '''
   # Feature-Driven Architecture dependencies
-  flutter_modular: ^7.1.1
+  flutter_modular: '>=6.3.0 <8.0.0'
 ''';
   }
 
@@ -134,14 +134,14 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.6
   flutter_gen_runner: ^5.3.2
-  flutter_launcher_icons: ^0.14.4
-  source_gen: ^4.2.4
+  flutter_launcher_icons: ^0.14.0
+  source_gen: ^4.0.0
 ''';
 
   // Add state management-specific dev dependencies
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
-  bloc_test: ^10.0.2
+  bloc_test: ^10.0.0
 ''';
   } else if (stateManagement == 'MobX') {
     pubspecContent += '''
@@ -150,20 +150,20 @@ dev_dependencies:
   }
 
   if (hasNetwork && apiClient == ApiClientKind.retrofit) {
-    pubspecContent += '  retrofit_generator: ^10.3.3\n';
+    pubspecContent += '  retrofit_generator: ^10.2.0\n';
   } else if (hasNetwork && apiClient == ApiClientKind.chopper) {
-    pubspecContent += '  chopper_generator: ^8.7.1\n';
+    pubspecContent += '  chopper_generator: ^8.4.0\n';
   }
 
   // Add feature-specific dev dependencies
   pubspecContent += '''
   json_serializable: ^6.7.1
-  freezed: ^4.0.1
+  freezed: '>=3.0.0 <5.0.0'
 ''';
 
   if (architecture == 'Clean Architecture') {
     pubspecContent += '''
-  injectable_generator: ^3.1.3
+  injectable_generator: ^3.0.0
 ''';
   }
 //   else if (architecture == 'MVVM') {

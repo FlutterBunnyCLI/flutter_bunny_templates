@@ -70,3 +70,13 @@ vars:
       - Retrofit
       - Chopper
       - GraphQL
+  flutter_version:
+    type: string
+    description: Flutter release to create the project with (3.32 or later). Blank uses the installed SDK.
+    default: ""
+    prompt: Which Flutter version? (blank = the installed SDK)
+  flutter_command:
+    type: string
+    description: Command that runs that Flutter SDK, e.g. `flutter` or `fvm spawn 3.38.10`
+    default: flutter
+    prompt: Command to run Flutter?

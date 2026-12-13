@@ -773,11 +773,11 @@ void _addFirebaseDependencies(HookContext context, String projectName) {
   // Add dependencies that are missing
   List<String> missingDependencies = [];
   if (!content.contains('firebase_core:'))
-    missingDependencies.add('firebase_core: ^5.2.0');
+    missingDependencies.add('firebase_core: ^5.0.0');
   if (!content.contains('firebase_messaging:'))
-    missingDependencies.add('firebase_messaging: ^17.1.0');
+    missingDependencies.add('firebase_messaging: ^17.0.0');
   if (!content.contains('flutter_local_notifications:'))
-    missingDependencies.add('flutter_local_notifications: ^23.0.4');
+    missingDependencies.add("flutter_local_notifications: '>=20.0.0 <24.0.0'");
 
   if (missingDependencies.isNotEmpty) {
     // Find the position to insert the dependencies
