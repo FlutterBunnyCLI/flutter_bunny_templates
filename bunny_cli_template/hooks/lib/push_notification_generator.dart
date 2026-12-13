@@ -777,7 +777,10 @@ void _addFirebaseDependencies(HookContext context, String projectName) {
   if (!content.contains('firebase_messaging:'))
     missingDependencies.add('firebase_messaging: ^17.0.0');
   if (!content.contains('flutter_local_notifications:'))
-    missingDependencies.add("flutter_local_notifications: '>=20.0.0 <24.0.0'");
+    // v23 pulls in androidx.core 1.19, which needs AGP 9.1 (Flutter 3.47+).
+    missingDependencies.add(_dartMinor(context) >= 13
+        ? "flutter_local_notifications: '>=20.0.0 <24.0.0'"
+        : "flutter_local_notifications: '>=20.0.0 <23.0.0'");
 
   if (missingDependencies.isNotEmpty) {
     // Find the position to insert the dependencies
@@ -1105,4 +1108,11 @@ void _updateMainForNotifications(HookContext context, String projectName) {
   } else {
     context.logger.info('main.dart already contains Firebase initialization');
   }
+}
+
+/// Dart minor version of the chosen Flutter release (13 for Flutter 3.47).
+int _dartMinor(HookContext context) {
+  final constraint = context.vars['dart_constraint'] as String? ?? '^3.14.0';
+  final match = RegExp(r'3\.(\d+)').firstMatch(constraint);
+  return int.tryParse(match?.group(1) ?? '') ?? 14;
 }

@@ -48,9 +48,9 @@ class FlutterRelease {
     return '^${parts[0]}.${parts[1]}.0';
   }
 
-  /// Whether this release resolves flutter_local_notifications 23, which
-  /// pulls in androidx.core 1.19 and so needs compileSdk 37.
-  bool get needsCompileSdk37 => _atLeast(3, 44);
+  /// Whether this release gets flutter_local_notifications 23, which pulls
+  /// in androidx.core 1.19 and so needs compileSdk 37 and AGP 9.1 (3.47+).
+  bool get needsCompileSdk37 => _atLeast(3, 47);
 
   /// Flutter enables Swift Package Manager by default from 3.44; before that
   /// iOS plugins are installed with CocoaPods.
