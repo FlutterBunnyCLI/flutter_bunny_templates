@@ -167,7 +167,7 @@ class ValidationFailure extends Failure {
   });
   
   @override
-  List<Object> get props => [message, if (fieldErrors != null) fieldErrors!];
+  List<Object> get props => [message, ?fieldErrors];
 }
 
 /// Authentication-related failure

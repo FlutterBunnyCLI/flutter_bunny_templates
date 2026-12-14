@@ -532,7 +532,7 @@ class LocaleState extends Equatable {
 
 // BLoC
 class LocaleBloc extends Bloc<LocaleEvent, LocaleState> {
-  static const String LOCALE_KEY = 'app_locale';
+  static const String _localeKey = 'app_locale';
   
   LocaleBloc() : super(const LocaleState(Locale('en'))) {
     on<ChangeLocaleEvent>(_onChangeLocale);
@@ -551,7 +551,7 @@ class LocaleBloc extends Bloc<LocaleEvent, LocaleState> {
     
     // Save the locale preference
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(LOCALE_KEY, event.languageCode);
+    await prefs.setString(_localeKey, event.languageCode);
   }
   
   Future<void> _onLoadLocale(
@@ -560,7 +560,7 @@ class LocaleBloc extends Bloc<LocaleEvent, LocaleState> {
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         emit(LocaleState(Locale(languageCode)));
@@ -604,7 +604,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 
 class LocalizationProvider extends ChangeNotifier {
-  static const String LOCALE_KEY = 'app_locale';
+  static const String _localeKey = 'app_locale';
   
   Locale _locale = const Locale('en');
   
@@ -617,7 +617,7 @@ class LocalizationProvider extends ChangeNotifier {
   Future<void> _loadSavedLocale() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         _locale = Locale(languageCode);
@@ -636,7 +636,7 @@ class LocalizationProvider extends ChangeNotifier {
     
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(LOCALE_KEY, locale.languageCode);
+      await prefs.setString(_localeKey, locale.languageCode);
     } catch (e) {
       // If there's an error saving, we still have the locale in memory
     }
@@ -681,17 +681,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 
-class LocaleNotifier extends StateNotifier<Locale> {
-  static const String LOCALE_KEY = 'app_locale';
+class LocaleNotifier extends Notifier<Locale> {
+  static const String _localeKey = 'app_locale';
   
-  LocaleNotifier() : super(const Locale('en')) {
-    _loadSavedLocale();
+  @override
+  Locale build() {
+    Future.microtask(_loadSavedLocale);
+    return const Locale('en');
   }
   
   Future<void> _loadSavedLocale() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         state = Locale(languageCode);
@@ -708,16 +710,14 @@ class LocaleNotifier extends StateNotifier<Locale> {
     
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(LOCALE_KEY, languageCode);
+      await prefs.setString(_localeKey, languageCode);
     } catch (e) {
       // If there's an error saving, we still have the locale in memory
     }
   }
 }
 
-final localeProvider = StateNotifierProvider<LocaleNotifier, Locale>((ref) {
-  return LocaleNotifier();
-});
+final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.new);
 
 // Extensions for use with WidgetRef in Consumer widgets
 extension LocaleRiverpodExtension on WidgetRef {
@@ -752,7 +752,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 
 class LocalizationController extends GetxController {
-  static const String LOCALE_KEY = 'app_locale';
+  static const String _localeKey = 'app_locale';
   
   // Observable locale
   final _locale = Rx<Locale>(const Locale('en'));
@@ -769,11 +769,11 @@ class LocalizationController extends GetxController {
   Future<void> _loadSavedLocale() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         _locale.value = Locale(languageCode);
-        Get.updateLocale(_locale.value);
+        await Get.updateLocale(_locale.value);
       }
     } catch (e) {
       // If there's an error, keep using the default locale
@@ -782,11 +782,11 @@ class LocalizationController extends GetxController {
   
   Future<void> setLocale(String languageCode) async {
     _locale.value = Locale(languageCode);
-    Get.updateLocale(_locale.value);
+    await Get.updateLocale(_locale.value);
     
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(LOCALE_KEY, languageCode);
+      await prefs.setString(_localeKey, languageCode);
     } catch (e) {
       // If there's an error saving, we still have the locale in memory
     }
@@ -842,7 +842,7 @@ class LocalizationStore = _LocalizationStore with _\$LocalizationStore;
 
 // The store class
 abstract class _LocalizationStore with Store {
-  static const String LOCALE_KEY = 'app_locale';
+  static const String _localeKey = 'app_locale';
 
   _LocalizationStore() {
     _loadSavedLocale();
@@ -855,7 +855,7 @@ abstract class _LocalizationStore with Store {
   Future<void> _loadSavedLocale() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         locale = Locale(languageCode);
@@ -871,7 +871,7 @@ abstract class _LocalizationStore with Store {
     
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(LOCALE_KEY, languageCode);
+      await prefs.setString(_localeKey, languageCode);
     } catch (e) {
       // If there's an error saving, we still have the locale in memory
     }
@@ -907,9 +907,12 @@ void _generateReduxImplementation(HookContext context, String projectName) {
       '$projectName/lib/core/localization/redux/locale_redux.dart';
   final reduxContent = '''
 import 'package:flutter/material.dart';
+import 'package:flutter_redux/flutter_redux.dart';
 import 'package:redux/redux.dart';
 import 'package:redux_thunk/redux_thunk.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../redux/app_state.dart';
 
 // Actions
 class SetLocaleAction {
@@ -972,15 +975,14 @@ class LocaleState {
   }
 }
 
-// Extensions for use with StoreProvider
-extension LocaleReduxExtension {
-  static void changeLocale(BuildContext context, String languageCode) {
-    StoreProvider.of<AppState>(context).dispatch(setLocale(languageCode));
-  }
-  
-  static Locale getCurrentLocale(BuildContext context) {
-    return StoreProvider.of<AppState>(context).state.localeState.locale;
-  }
+/// Changes the app's locale from a widget.
+void changeLocale(BuildContext context, String languageCode) {
+  StoreProvider.of<AppState>(context).dispatch(setLocale(languageCode));
+}
+
+/// The app's current locale.
+Locale currentLocale(BuildContext context) {
+  return StoreProvider.of<AppState>(context).state.localeState.locale;
 }
 ''';
 
@@ -999,7 +1001,7 @@ import 'l10n/l10n.dart';
 
 /// Simple class to manage localization without complex state management
 class LocaleManager {
-  static const String LOCALE_KEY = 'app_locale';
+  static const String _localeKey = 'app_locale';
   
   Locale _locale = const Locale('en');
   final List<Function(Locale)> _listeners = [];
@@ -1031,7 +1033,7 @@ class LocaleManager {
   Future<void> _loadSavedLocale() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final String? languageCode = prefs.getString(LOCALE_KEY);
+      final String? languageCode = prefs.getString(_localeKey);
       
       if (languageCode != null) {
         _setLocaleInternal(Locale(languageCode));
@@ -1059,7 +1061,7 @@ class LocaleManager {
     
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(LOCALE_KEY, locale.languageCode);
+      await prefs.setString(_localeKey, locale.languageCode);
     } catch (e) {
       // If there's an error saving, we still have the locale in memory
     }

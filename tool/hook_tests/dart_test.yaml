@@ -1,0 +1,3 @@
+# The hooks write relative to the current directory, which tests change;
+# run test files one at a time.
+concurrency: 1

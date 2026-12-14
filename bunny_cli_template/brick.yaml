@@ -1,6 +1,6 @@
 name: bunny_cli_template
 description: A generator for flutter bunny cli.
-version: 0.1.0+1
+version: 0.2.0
 
 environment:
   mason: ">=0.1.0"
@@ -59,3 +59,59 @@ vars:
       - Localization
       - Push Notification
       - Theme Manager
+  api_client:
+    type: enum
+    description: HTTP client and layout for the Network Layer module
+    default: Dio
+    prompt: Which API client should the network layer use?
+    values:
+      - Dio
+      - HTTP
+      - Retrofit
+      - Chopper
+      - GraphQL
+  flutter_version:
+    type: string
+    description: Flutter release to create the project with (3.32 or later). Blank uses the installed SDK.
+    default: ""
+    prompt: Which Flutter version? (blank = the installed SDK)
+  flutter_command:
+    type: string
+    description: Command that runs that Flutter SDK, e.g. `flutter` or `fvm spawn 3.38.10`
+    default: flutter
+    prompt: Command to run Flutter?
+  flavors:
+    type: string
+    description: Comma-separated build flavors, first is the default (e.g. dev,staging,prod). Blank for none.
+    default: ""
+    prompt: Build flavors? (e.g. dev,staging,prod; blank for none)
+  tests:
+    type: array
+    description: Tests to generate. Static analysis and architecture tests are always added.
+    defaults:
+      - Unit
+      - Widget
+    prompt: Which tests should the app include?
+    values:
+      - Unit
+      - Widget
+      - Golden
+      - E2E
+  e2e_framework:
+    type: enum
+    description: End-to-end test framework (when E2E tests are selected)
+    default: integration_test
+    prompt: Which end-to-end framework?
+    values:
+      - integration_test
+      - Patrol
+  routing:
+    type: enum
+    description: How the app navigates between screens. GetX apps use GetX routing or Navigator.
+    default: Navigator
+    prompt: Which routing should the app use?
+    values:
+      - Navigator
+      - go_router
+      - auto_route
+      - GetX

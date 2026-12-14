@@ -15,6 +15,14 @@ void createFile(String path, String content, HookContext context) {
   }
 }
 
+/// `user_profile` -> `userProfile`.
+String toCamelCase(String name) {
+  final className = toClassName(name);
+  return className.isEmpty
+      ? className
+      : className[0].toLowerCase() + className.substring(1);
+}
+
 String toClassName(String name) {
   final parts = name.split('_');
   return parts
@@ -423,16 +431,14 @@ class ${className}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${className}Controller, ${className}State>((ref) {
-  return ${className}Controller();
-});
+final ${toCamelCase(featureName)}Provider = NotifierProvider<${className}Controller, ${className}State>(${className}Controller.new);
 
 // Controller
-class ${className}Controller extends StateNotifier<${className}State> {
- 
-  
-  ${className}Controller() : super(const ${className}State()) {
-    fetchData();
+class ${className}Controller extends Notifier<${className}State> {
+  @override
+  ${className}State build() {
+    Future.microtask(fetchData);
+    return const ${className}State();
   }
   
   Future<void> fetchData() async {

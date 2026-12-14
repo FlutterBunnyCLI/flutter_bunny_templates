@@ -286,14 +286,14 @@ class ${toClassName(featureName)}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${toClassName(featureName)}Notifier, ${toClassName(featureName)}State>((ref) {
-  return ${toClassName(featureName)}Notifier();
-});
+final ${toCamelCase(featureName)}Provider = NotifierProvider<${toClassName(featureName)}Notifier, ${toClassName(featureName)}State>(${toClassName(featureName)}Notifier.new);
 
 // Notifier
-class ${toClassName(featureName)}Notifier extends StateNotifier<${toClassName(featureName)}State> {
-  ${toClassName(featureName)}Notifier() : super(const ${toClassName(featureName)}State()) {
-    fetchData();
+class ${toClassName(featureName)}Notifier extends Notifier<${toClassName(featureName)}State> {
+  @override
+  ${toClassName(featureName)}State build() {
+    Future.microtask(fetchData);
+    return const ${toClassName(featureName)}State();
   }
   
   Future<void> fetchData() async {
@@ -652,7 +652,7 @@ class ${toClassName(featureName)}State {
 import '../actions/${featureName}_actions.dart';
 import '../state/${featureName}_state.dart';
 
-${toClassName(featureName)}State ${featureName}Reducer(${toClassName(featureName)}State state, dynamic action) {
+${toClassName(featureName)}State ${toCamelCase(featureName)}Reducer(${toClassName(featureName)}State state, dynamic action) {
   if (action is ${toClassName(featureName)}FetchAction) {
     return state.copyWith(
       isLoading: true,
@@ -687,10 +687,10 @@ import '../state/${featureName}_state.dart';
 
 List<Middleware<${toClassName(featureName)}State>> create${toClassName(featureName)}Middleware() {
   return [
-    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}FetchAction>(_onFetch),
-    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}CreateAction>(_onCreate),
-    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}UpdateAction>(_onUpdate),
-    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}DeleteAction>(_onDelete),
+    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}FetchAction>(_onFetch).call,
+    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}CreateAction>(_onCreate).call,
+    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}UpdateAction>(_onUpdate).call,
+    TypedMiddleware<${toClassName(featureName)}State, ${toClassName(featureName)}DeleteAction>(_onDelete).call,
   ];
 }
 
@@ -819,16 +819,14 @@ class ${className}State {
 }
 
 // Provider
-final ${featureName}Provider = StateNotifierProvider<${className}ViewModel, ${className}State>((ref) {
-  return ${className}ViewModel();
-});
+final ${toCamelCase(featureName)}Provider = NotifierProvider<${className}ViewModel, ${className}State>(${className}ViewModel.new);
 
 // ViewModel
-class ${className}ViewModel extends StateNotifier<${className}State> {
-  
-  
-  ${className}ViewModel() : super(const ${className}State()) {
-    fetchData();
+class ${className}ViewModel extends Notifier<${className}State> {
+  @override
+  ${className}State build() {
+    Future.microtask(fetchData);
+    return const ${className}State();
   }
   
   Future<void> fetchData() async {

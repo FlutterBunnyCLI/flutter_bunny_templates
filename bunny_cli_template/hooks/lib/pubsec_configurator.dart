@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:mason/mason.dart';
 
+import 'network_layer_generator.dart';
+
 /// Configures the pubspec.yaml file based on the selected architecture, state management,
 /// features, and modules
 void configurePubspec(
@@ -23,28 +25,27 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.6.0
+  sdk: ${context.vars['dart_constraint'] ?? '^3.8.0'}
 
 dependencies:
   flutter:
     sdk: flutter
 
   # Core packages
-  cupertino_icons: ^1.0.6
+  cupertino_icons: '>=1.0.8 <3.0.0'
   intl: any
   equatable: ^2.0.5
   path_provider: ^2.1.1
   shared_preferences: ^2.5.2
-  flutter_secure_storage: ^9.0.0
-  cached_network_image: ^3.3.0
+  flutter_secure_storage: '>=9.0.0 <12.0.0'
+  cached_network_image: '>=3.4.0 <5.0.0'
   url_launcher: ^6.1.14
   
   flutter_svg: ^2.0.9
-  flutter_dotenv: ^5.1.0
+  flutter_dotenv: ^6.0.0
   json_annotation: ^4.8.1
-  freezed_annotation: ^2.4.1
-  shimmer: ^3.0.0
-  dio: ^5.3.3
+  freezed_annotation: ^3.0.0
+  shimmer: '>=3.0.0 <5.0.0'
   logger: ^2.0.2
 ''';
 
@@ -52,9 +53,9 @@ dependencies:
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
   # BLoC state management
-  flutter_bloc: ^8.1.3
-  bloc: ^8.1.2
-  hydrated_bloc: ^8.0.0
+  flutter_bloc: ^9.0.0
+  bloc: ^9.0.0
+  hydrated_bloc: ^11.0.0
 ''';
   } else if (stateManagement == 'Provider') {
     pubspecContent += '''
@@ -64,7 +65,7 @@ dependencies:
   } else if (stateManagement == 'Riverpod') {
     pubspecContent += '''
   # Riverpod state management
-  flutter_riverpod: ^2.6.1
+  flutter_riverpod: ^3.0.0
 ''';
   } else if (stateManagement == 'GetX') {
     pubspecContent += '''
@@ -86,13 +87,32 @@ dependencies:
 ''';
   }
 
+  final apiClient = ApiClientKind.parse(context.vars['api_client']);
+  final hasNetwork = modules.contains('Network Layer');
+
+  if (hasNetwork) {
+    pubspecContent += '''
+  # Network layer (${apiClient.label})
+  internet_connection_checker: ^3.0.1
+''';
+    pubspecContent += switch (apiClient) {
+      ApiClientKind.dio => '  dio: ^5.9.0\n',
+      ApiClientKind.http => '  http: ^1.7.0\n',
+      // retrofit_generator 10.2.0 (newest on Dart 3.8) breaks on retrofit 4.9.2+.
+      ApiClientKind.retrofit => _dartMinor(context) < 9
+          ? "  dio: ^5.9.0\n  retrofit: '>=4.4.0 <4.9.2'\n"
+          : '  dio: ^5.9.0\n  retrofit: ^4.10.0\n',
+      ApiClientKind.chopper => '  chopper: ^8.4.0\n',
+      ApiClientKind.graphql => '  graphql: ^5.2.4\n',
+    };
+  }
+
   // Add architecture-specific dependencies
   if (architecture == 'Clean Architecture') {
     pubspecContent += '''
   # Clean Architecture dependencies
   dartz: ^0.10.1
-  injectable: ^2.3.0
-  get_it: ^7.6.4
+  get_it: '>=8.0.0 <10.0.0'
 ''';
   } else if (architecture == 'MVVM') {
     pubspecContent += '''
@@ -103,7 +123,7 @@ dependencies:
   } else if (architecture == 'Feature-Driven') {
     pubspecContent += '''
   # Feature-Driven Architecture dependencies
-  flutter_modular: ^6.3.2
+  flutter_modular: '>=6.3.0 <8.0.0'
 ''';
   }
 
@@ -113,21 +133,16 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.6
-  flutter_gen_runner: ^5.3.2
-  flutter_launcher_icons: ^0.13.1
-  source_gen: ^1.4.0
+  flutter_gen_runner: ${_dartMinor(context) < 10 ? "'>=5.8.0 <5.14.0'" : '^5.3.2'}
+  flutter_launcher_icons: ^0.14.0
 ''';
 
   // Add state management-specific dev dependencies
   if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
     pubspecContent += '''
-  bloc_test: ^9.1.4
-''';
-  } else if (stateManagement == 'Riverpod') {
-    pubspecContent += '''
-  riverpod_generator: ^2.3.5
+  bloc_test: ^10.0.0
 ''';
   } else if (stateManagement == 'MobX') {
     pubspecContent += '''
@@ -135,29 +150,18 @@ dev_dependencies:
 ''';
   }
 
+  if (hasNetwork && apiClient == ApiClientKind.retrofit) {
+    pubspecContent += '  retrofit_generator: ^10.2.0\n';
+  } else if (hasNetwork && apiClient == ApiClientKind.chopper) {
+    pubspecContent += '  chopper_generator: ^8.4.0\n';
+  }
+
   // Add feature-specific dev dependencies
   pubspecContent += '''
   json_serializable: ^6.7.1
-  freezed: ^2.4.5
+  freezed: '>=3.0.0 <5.0.0'
 ''';
 
-  if (modules.contains('Network Layer')) {
-    pubspecContent += '''
-  internet_connection_checker: ^3.0.1
-''';
-  }
-
-  if (modules.contains('Local Storage')) {
-    pubspecContent += '''
-  hive_generator: ^2.0.1
-''';
-  }
-
-  if (architecture == 'Clean Architecture') {
-    pubspecContent += '''
-  injectable_generator: ^2.4.0
-''';
-  }
 //   else if (architecture == 'MVVM') {
 //     pubspecContent += '''
 //   stacked_generator: ^1.5.1
@@ -215,4 +219,11 @@ flutter_native_splash:
   pubspecFile.writeAsStringSync(pubspecContent);
   context.logger
       .success('Generated pubspec.yaml with appropriate dependencies');
+}
+
+/// Dart minor version of the chosen Flutter release (8 for Dart 3.8).
+int _dartMinor(HookContext context) {
+  final constraint = context.vars['dart_constraint'] as String? ?? '^3.14.0';
+  final match = RegExp(r'3\.(\d+)').firstMatch(constraint);
+  return int.tryParse(match?.group(1) ?? '') ?? 14;
 }

@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# FVM: commit .fvmrc, ignore the local SDK link
+.fvm/
+
+# Patrol (end-to-end tests)
+patrol_test/test_bundle.dart
+.patrol.env

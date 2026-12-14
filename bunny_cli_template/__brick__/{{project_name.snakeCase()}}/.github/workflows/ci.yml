@@ -1,4 +1,4 @@
-name: PipeLine
+name: CI
 
 on:
   push:
@@ -7,21 +7,36 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    name: unit-test
+  build:
+    name: analyze-test-build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-java@v1
+      - uses: actions/checkout@v4
+      # AGP 9 and Gradle 9 need Java 17 or later.
+      - uses: actions/setup-java@v4
         with:
-          java-version: "12.x"
-      - uses: subosito/flutter-action@v1.5.3
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
         with:
-          flutter_channel: stable
-          flutter_version: 3.4.0
+          channel: stable
+          cache: true
       - name: Install dependencies
-        run: flutter pub get
+        run: |
+          flutter pub get
+          # Bunny's architecture lint plugin (Flutter 3.38+)
+          if [ -d packages/bunny_lints ]; then
+            (cd packages/bunny_lints && dart pub get)
+          fi
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze (lints + architecture rules)
+        run: flutter analyze --no-fatal-infos
+      - name: Test (unit, widget, golden, architecture)
+        run: flutter test
+      # End-to-end tests need a device; see TESTING.md to run them locally
+      # or add an emulator job (e.g. reactivecircus/android-emulator-runner).
       - name: Build APK
         run: flutter build apk --release --split-debug-info=debug-info
