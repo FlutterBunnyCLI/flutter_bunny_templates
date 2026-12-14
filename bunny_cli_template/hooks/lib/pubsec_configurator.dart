@@ -135,7 +135,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   build_runner: ^2.4.6
-  flutter_gen_runner: ${_dartMinor(context) < 9 ? "'>=5.8.0 <5.14.0'" : '^5.3.2'}
+  flutter_gen_runner: ${_dartMinor(context) < 10 ? "'>=5.8.0 <5.14.0'" : '^5.3.2'}
   flutter_launcher_icons: ^0.14.0
 ''';
 

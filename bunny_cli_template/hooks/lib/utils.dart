@@ -15,6 +15,14 @@ void createFile(String path, String content, HookContext context) {
   }
 }
 
+/// `user_profile` -> `userProfile`.
+String toCamelCase(String name) {
+  final className = toClassName(name);
+  return className.isEmpty
+      ? className
+      : className[0].toLowerCase() + className.substring(1);
+}
+
 String toClassName(String name) {
   final parts = name.split('_');
   return parts
@@ -423,7 +431,7 @@ class ${className}State {
 }
 
 // Provider
-final ${featureName}Provider = NotifierProvider<${className}Controller, ${className}State>(${className}Controller.new);
+final ${toCamelCase(featureName)}Provider = NotifierProvider<${className}Controller, ${className}State>(${className}Controller.new);
 
 // Controller
 class ${className}Controller extends Notifier<${className}State> {

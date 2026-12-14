@@ -46,3 +46,7 @@ app.*.map.json
 
 # FVM: commit .fvmrc, ignore the local SDK link
 .fvm/
+
+# Patrol (end-to-end tests)
+patrol_test/test_bundle.dart
+.patrol.env

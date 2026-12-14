@@ -53,6 +53,8 @@ void generateMainDart(
     imports.add("import 'package:$projectName/core/redux/app_reducer.dart';");
     imports.add("import 'package:$projectName/core/redux/app_state.dart';");
     imports.add("import 'package:redux_thunk/redux_thunk.dart';");
+    imports.add("import 'package:$projectName/core/redux/actions/theme_actions.dart';");
+    imports.add("import 'package:$projectName/core/redux/middleware/theme_middleware.dart';");
   }
 
   // Feature-Driven architecture imports
@@ -84,14 +86,17 @@ void main() async {
   // Firebase initialization should come first if needed
   if (needsFirebase) {
     mainContent += '''
-  // Initialize Firebase
-  await Firebase.initializeApp(
-// Uncomment the following line if you have a custom Firebase options file
-    // options: DefaultFirebaseOptions.currentPlatform,
-  );
-
-  // Initialize notification services
-  await notificationHandler.initialize();
+  // Push notifications need Firebase. Until the app has its Firebase config
+  // (google-services.json / GoogleService-Info.plist, or
+  // `flutterfire configure`), the app starts without push notifications.
+  try {
+    await Firebase.initializeApp(
+      // options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await notificationHandler.initialize();
+  } catch (error) {
+    debugPrint('Push notifications disabled: Firebase is not configured (\$error)');
+  }
 
 ''';
   }
@@ -171,15 +176,11 @@ void main() async {
   final store = Store<AppState>(
     appReducer,
     initialState: AppState.initial(),
-    middleware: [thunkMiddleware],
+    middleware: [thunkMiddleware, ...createThemeMiddleware()],
   );
-  
-  runApp(
-    StoreProvider<AppState>(
-      store: store,
-      child: const App(),
-    ),
-  );
+  store.dispatch(LoadThemeAction());
+
+  runApp(App(store: store));
 ''';
     } else {
       // Default

@@ -79,6 +79,10 @@ class FCMService {
 
   FCMService(this._localNotificationService);
 
+  /// This app instance's Firebase Installation ID once registered; send it to
+  /// your server to target this device.
+  String? _registrationId;
+
   /// Initialize FCM service
   /// Initialize FCM service with improved error handling
   Future<void> initialize() async {
@@ -87,24 +91,19 @@ class FCMService {
     await _setupBackgroundAndTerminatedNotifications();
     await _setupOnMessageOpenedApp();
 
-    try {
-      // Get FCM token with error handling
-      String? token = await getToken();
-      if (token != null) {
-        debugPrint('FCM Token: \$token');
-      } else {
-        debugPrint('Failed to get FCM token - notifications may be limited');
-      }
-    } catch (e) {
-      debugPrint('Error during FCM initialization: \$e');
-      // Continue execution even if token retrieval fails
-    }
-
-    // Listen for token refreshes
-    _firebaseMessaging.onTokenRefresh.listen((newToken) {
-      debugPrint('FCM Token refreshed: \$newToken');
-      // TODO: Send this token to your server
+    // Registration IDs arrive here, on first registration and when they
+    // change.
+    _firebaseMessaging.onRegistered.listen((id) {
+      _registrationId = id;
+      debugPrint('FCM registration ID: \$id');
+      // TODO: Send this ID to your server
     });
+
+    try {
+      await _firebaseMessaging.register();
+    } catch (e) {
+      debugPrint('FCM registration failed - notifications may be limited: \$e');
+    }
   }
 
   /// Request notification permissions
@@ -227,8 +226,10 @@ class FCMService {
         }
       }
 
-      // Now try to get FCM token
-      return await _firebaseMessaging.getToken();
+      // The ID from register(), waiting briefly if it hasn't arrived yet.
+      return _registrationId ??
+          await _firebaseMessaging.onRegistered.first
+              .timeout(const Duration(seconds: 10));
     } catch (e) {
       debugPrint('Error getting FCM token: \$e');
       return null;
@@ -331,19 +332,21 @@ import 'services/local_notification_service.dart';
 
 /// Main class to handle all notification operations
 class NotificationHandler {
-  late final FCMService _fcmService;
-  late final LocalNotificationService _localNotificationService;
+  FCMService? _fcmService;
+  LocalNotificationService? _localNotificationService;
   
   /// Initialize notification services
 Future<bool> initialize() async {
     try {
       // Setup local notifications first
-      _localNotificationService = LocalNotificationService();
-      await _localNotificationService.initialize();
+      final localNotifications = LocalNotificationService();
+      await localNotifications.initialize();
+      _localNotificationService = localNotifications;
 
       // Setup FCM service
-      _fcmService = FCMService(_localNotificationService);
-      await _fcmService.initialize();
+      final fcm = FCMService(localNotifications);
+      await fcm.initialize();
+      _fcmService = fcm;
 
       // Register background message handler
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
@@ -359,7 +362,8 @@ Future<bool> initialize() async {
   /// Get FCM token with error handling
   Future<String?> getFCMToken() async {
     try {
-      return await _fcmService.getToken();
+      // Null until initialize() succeeds (e.g. Firebase isn't configured).
+      return await _fcmService?.getToken();
     } catch (e) {
       debugPrint('Error in getFCMToken: \$e');
       return 'Error: \$e';
@@ -368,38 +372,38 @@ Future<bool> initialize() async {
   
   /// Show a local notification
   Future<void> showLocalNotification(PushNotificationModel notification) async {
-    await _localNotificationService.showNotification(notification);
+    await _localNotificationService?.showNotification(notification);
   }
   
   /// Subscribe to a FCM topic
   Future<void> subscribeToTopic(String topic) async {
-    await _fcmService.subscribeToTopic(topic);
+    await _fcmService?.subscribeToTopic(topic);
   }
   
   /// Unsubscribe from a FCM topic
   Future<void> unsubscribeFromTopic(String topic) async {
-    await _fcmService.unsubscribeFromTopic(topic);
+    await _fcmService?.unsubscribeFromTopic(topic);
   }
   
   
   /// Add listener for notification received
   void addOnNotificationReceivedListener(Function(PushNotificationModel) listener) {
-    _fcmService.addOnNotificationReceivedListener(listener);
+    _fcmService?.addOnNotificationReceivedListener(listener);
   }
   
   /// Remove listener for notification received
   void removeOnNotificationReceivedListener(Function(PushNotificationModel) listener) {
-    _fcmService.removeOnNotificationReceivedListener(listener);
+    _fcmService?.removeOnNotificationReceivedListener(listener);
   }
   
   /// Add listener for notification tap
   void addOnNotificationTapListener(Function(String?) listener) {
-    _localNotificationService.addOnNotificationTapListener(listener);
+    _localNotificationService?.addOnNotificationTapListener(listener);
   }
   
   /// Remove listener for notification tap
   void removeOnNotificationTapListener(Function(String?) listener) {
-    _localNotificationService.removeOnNotificationTapListener(listener);
+    _localNotificationService?.removeOnNotificationTapListener(listener);
   }
 }
 

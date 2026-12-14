@@ -24,15 +24,19 @@ jobs:
           channel: stable
           cache: true
       - name: Install dependencies
-        run: flutter pub get
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos
-      - name: Test
         run: |
-          if [ -n "$(find test -name '*_test.dart' 2>/dev/null)" ]; then
-            flutter test
-          else
-            echo "No tests yet"
+          flutter pub get
+          # Bunny's architecture lint plugin (Flutter 3.38+)
+          if [ -d packages/bunny_lints ]; then
+            (cd packages/bunny_lints && dart pub get)
           fi
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Analyze (lints + architecture rules)
+        run: flutter analyze --no-fatal-infos
+      - name: Test (unit, widget, golden, architecture)
+        run: flutter test
+      # End-to-end tests need a device; see TESTING.md to run them locally
+      # or add an emulator job (e.g. reactivecircus/android-emulator-runner).
       - name: Build APK
         run: flutter build apk --release --split-debug-info=debug-info

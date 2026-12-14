@@ -6,6 +6,7 @@
 #   tool/test_matrix.sh                       # default versions and configs
 #   VERSIONS="3.32.8 path" tool/test_matrix.sh
 #   BUILD=1 tool/test_matrix.sh               # also build a debug APK
+#   BUILD_IOS=1 tool/test_matrix.sh           # also build for the iOS simulator
 #
 # VERSIONS: Flutter versions run with `fvm spawn <version>`; `path` uses the
 # `flutter` on PATH. CONFIGS: see the list below (name|architecture|state|
@@ -15,6 +16,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSIONS="${VERSIONS:-3.32.8 3.38.10 3.44.9 3.47.9 path}"
 BUILD="${BUILD:-0}"
+BUILD_IOS="${BUILD_IOS:-0}"
+# The fixes `flutter_bunny create` applies (newProjectFixCodes in the CLI's
+# lib/src/templates/post_gen.dart); keep the two lists in sync.
+FIX_CODES="always_declare_return_types directives_ordering prefer_const_constructors prefer_const_declarations prefer_const_literals_to_create_immutables prefer_final_fields prefer_final_in_for_each prefer_final_locals prefer_single_quotes require_trailing_commas sort_child_properties_last unnecessary_await_in_return unnecessary_const unnecessary_lambdas unnecessary_new unnecessary_parenthesis unnecessary_this unnecessary_to_list_in_spreads unused_import use_super_parameters"
 WORK="${WORK:-$(mktemp -d -t bunny_matrix)}"
 
 CONFIGS=(
@@ -52,7 +57,7 @@ for version in $VERSIONS; do
     rm -rf "$app"
 
     cat > "$app.json" <<JSON
-{"project_name":"$app","bundle_identifier":"com.example.${app//_/}","architecture":"$arch","state_management":"$state","features":["Authentication"],"modules":$modules,"api_client":"$client","flutter_version":"$([[ $version == path ]] && echo '' || echo "$version")","flutter_command":"$flutter_cmd","flavors":"$flavors"}
+{"project_name":"$app","bundle_identifier":"com.example.${app//_/}","architecture":"$arch","state_management":"$state","features":["Authentication"],"modules":$modules,"api_client":"$client","flutter_version":"$([[ $version == path ]] && echo '' || echo "$version")","flutter_command":"$flutter_cmd","flavors":"$flavors","tests":["Unit","Widget","Golden","E2E"],"e2e_framework":"$( [[ $name == clean_* ]] && echo Patrol || echo integration_test )","routing":"$(case $name in clean_bloc_*) echo go_router;; mvvm_*) echo auto_route;; *) echo Navigator;; esac)"}
 JSON
 
     step="make"
@@ -66,17 +71,26 @@ JSON
         if $flutter_cmd pub run build_runner build -d >> "$log" 2>&1 ||
            { grep -q 'does not support build hooks' "$log" &&
              $flutter_cmd pub run build_runner build -d --force-jit >> "$log" 2>&1; }; then
+          step="dart fix"
+          fix_args=(); for code in $FIX_CODES; do fix_args+=("--code=$code"); done
+          dart fix --apply "${fix_args[@]}" >> "$log" 2>&1
+          step="goldens"
+          $flutter_cmd test --update-goldens --tags golden >> "$log" 2>&1
           step="analyze"
           $flutter_cmd analyze --no-fatal-infos --no-fatal-warnings > analyze.txt 2>&1
-          if ! grep -q '  error •' analyze.txt; then
+          if ! grep -qE '^ *(error|warning) •' analyze.txt; then
             step="test"
             if [[ ! -d test ]] || $flutter_cmd test >> "$log" 2>&1; then
               step="ok"
+              flavor_arg=()
+              [[ -n "$flavors" ]] && flavor_arg=(--flavor "${flavors%%,*}")
               if [[ "$BUILD" == "1" ]]; then
                 step="build apk"
-                flavor_arg=()
-                [[ -n "$flavors" ]] && flavor_arg=(--flavor "${flavors%%,*}")
-                $flutter_cmd build apk --debug "${flavor_arg[@]}" >> "$log" 2>&1 && step="ok"
+                $flutter_cmd build apk --debug ${flavor_arg[@]+"${flavor_arg[@]}"} >> "$log" 2>&1 && step="ok"
+              fi
+              if [[ "$step" == "ok" && "$BUILD_IOS" == "1" ]]; then
+                step="build ios"
+                $flutter_cmd build ios --simulator --debug ${flavor_arg[@]+"${flavor_arg[@]}"} >> "$log" 2>&1 && step="ok"
               fi
             fi
           else

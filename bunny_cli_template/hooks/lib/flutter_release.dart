@@ -56,6 +56,19 @@ class FlutterRelease {
   /// iOS plugins are installed with CocoaPods.
   bool get usesCocoaPods => !_atLeast(3, 44);
 
+  /// Dart 3.10 (Flutter 3.38) runs analyzer plugins listed under
+  /// `plugins:` in analysis_options.yaml.
+  bool get supportsAnalyzerPlugins => _atLeast(3, 38);
+
+  /// Flutter 3.35 APIs: SwitchListTile.activeThumbColor (replacing the
+  /// later-deprecated activeColor) and MediaQuery.heightOf, used by
+  /// auto_route 10.2+.
+  bool get hasActiveThumbColor => _atLeast(3, 35);
+
+  /// Flutter 3.47 moved Material to the material_ui package and deprecated
+  /// package:flutter/material.dart.
+  bool get usesMaterialUi => _atLeast(3, 47);
+
   bool _atLeast(int major, int minor) {
     final parts = version.split('.').map(int.parse).toList();
     return parts[0] > major || (parts[0] == major && parts[1] >= minor);

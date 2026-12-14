@@ -1,0 +1,17 @@
+name: bunny_hook_tests
+description: Tests for the bunny_cli_template hooks. Kept outside hooks/ so
+  mason does not bundle them into the CLI.
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter_bunny_cli:
+    path: ../../bunny_cli_template/hooks
+  mason: ^0.1.0
+
+dev_dependencies:
+  mocktail: ^1.0.3
+  path: ^1.9.0
+  test: ^1.25.0

@@ -14,13 +14,17 @@ import 'package:flutter_bunny_cli/theme_manager_generator.dart';
 import 'package:mason/mason.dart';
 
 // Import helper files
+import 'lib/analysis/analysis_generator.dart';
 import 'lib/architecture_handler.dart';
 import 'lib/feature_generator.dart';
 import 'lib/flavor_setup.dart';
 import 'lib/flutter_release.dart';
+import 'lib/material_ui_migration.dart';
 import 'lib/native_setup.dart';
 import 'lib/network_di_generator.dart';
 import 'lib/network_tests_generator.dart';
+import 'lib/routing_generator.dart';
+import 'lib/testing/test_generator.dart';
 import 'lib/utils.dart';
 
 void run(HookContext context) {
@@ -134,8 +138,18 @@ void run(HookContext context) {
     modules: modules,
   );
 
-  // Tests for generated code that has no runtime dependencies.
-  generateNetworkTests(context, projectName, modules);
+  // Routes for every feature screen with the chosen router.
+  generateRouting(
+    context,
+    projectName: projectName,
+    stateManagement: stateManagement,
+    release: release,
+  );
+
+  // Tests for the network layer's pure-Dart parts (unit tests).
+  if (TestKind.parseAll(context.vars['tests']).contains(TestKind.unit)) {
+    generateNetworkTests(context, projectName, modules);
+  }
 
   // Bunny's native changes on top of the flutter create output.
   patchNativeProject(
@@ -152,13 +166,45 @@ void run(HookContext context) {
   if (release.usesCocoaPods) writePodfile(projectName);
 
   // Build flavors (dev/staging/prod...), when selected.
+  final flavors = parseFlavors(context.vars['flavors'], _titleCase(projectName));
   setupFlavors(
     context,
     projectName: projectName,
     bundleIdentifier: bundleIdentifier,
     appDisplayName: _titleCase(projectName),
-    flavors: parseFlavors(context.vars['flavors'], _titleCase(projectName)),
+    flavors: flavors,
     usesCocoaPods: release.usesCocoaPods,
+  );
+
+  // Bunny lint preset and architecture rules (always).
+  generateStaticAnalysis(
+    context,
+    projectName: projectName,
+    architecture: architecture,
+    release: release,
+    flutterCommand: _flutterCommand(context),
+  );
+
+  // Unit, widget, golden and end-to-end tests the user picked.
+  generateTests(
+    context,
+    projectName: projectName,
+    stateManagement: stateManagement,
+    modules: modules,
+    flavors: flavors,
+    applicationId: bundleIdentifier,
+    displayName: _titleCase(projectName),
+  );
+
+  // API names the chosen Flutter release doesn't have yet.
+  adaptToFlutterVersion(projectName: projectName, release: release);
+
+  // Last: move generated code to material_ui on Flutter 3.47+.
+  migrateToMaterialUi(
+    context,
+    projectName: projectName,
+    release: release,
+    stateManagement: stateManagement,
   );
 
   // `flutter test` fails on a test/ folder with no tests.

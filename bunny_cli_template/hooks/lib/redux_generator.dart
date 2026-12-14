@@ -32,8 +32,11 @@ void generateReduxFiles(
   }
 
   // Generate the core Redux files
-  _generateAppStateFile(context, projectName);
-  _generateAppReducerFile(context, projectName);
+  final hasLocalization =
+      (context.vars['modules'] as List<dynamic>? ?? const [])
+          .contains('Localization');
+  _generateAppStateFile(context, projectName, hasLocalization);
+  _generateAppReducerFile(context, projectName, hasLocalization);
   _generateMiddlewareFile(context, projectName);
   _generateStoreFile(context, projectName);
 
@@ -45,45 +48,46 @@ void generateReduxFiles(
 }
 
 /// Generates the main app state file
-void _generateAppStateFile(HookContext context, String projectName) {
+void _generateAppStateFile(
+    HookContext context, String projectName, bool hasLocalization) {
   final filePath = '$projectName/lib/core/redux/app_state.dart';
   final content = '''
 import 'package:equatable/equatable.dart';
 
-import 'models/auth_state.dart';
+${hasLocalization ? "import '../localization/redux/locale_redux.dart';\n" : ''}import 'models/auth_state.dart';
 import 'models/theme_state.dart';
 
 /// Main application state for Redux
 class AppState extends Equatable {
   final AuthState authState;
-  final ThemeState themeState;
+  final ThemeState themeState;${hasLocalization ? '\n  final LocaleState localeState;' : ''}
   
   const AppState({
     required this.authState,
-    required this.themeState,
+    required this.themeState,${hasLocalization ? '\n    required this.localeState,' : ''}
   });
   
   /// Creates the initial state with default values
   factory AppState.initial() {
     return AppState(
       authState: AuthState.initial(),
-      themeState: ThemeState.initial(),
+      themeState: ThemeState.initial(),${hasLocalization ? '\n      localeState: LocaleState.initial(),' : ''}
     );
   }
   
   /// Creates a new AppState with only the specified fields updated
   AppState copyWith({
     AuthState? authState,
-    ThemeState? themeState,
+    ThemeState? themeState,${hasLocalization ? '\n    LocaleState? localeState,' : ''}
   }) {
     return AppState(
       authState: authState ?? this.authState,
-      themeState: themeState ?? this.themeState,
+      themeState: themeState ?? this.themeState,${hasLocalization ? '\n      localeState: localeState ?? this.localeState,' : ''}
     );
   }
   
   @override
-  List<Object> get props => [authState, themeState];
+  List<Object> get props => [authState, themeState${hasLocalization ? ', localeState.locale' : ''}];
 }
 ''';
 
@@ -93,10 +97,11 @@ class AppState extends Equatable {
 }
 
 /// Generates the main app reducer file
-void _generateAppReducerFile(HookContext context, String projectName) {
+void _generateAppReducerFile(
+    HookContext context, String projectName, bool hasLocalization) {
   final filePath = '$projectName/lib/core/redux/app_reducer.dart';
   final content = '''
-import 'app_state.dart';
+${hasLocalization ? "import '../localization/redux/locale_redux.dart';\n" : ''}import 'app_state.dart';
 import 'reducers/auth_reducer.dart';
 import 'reducers/theme_reducer.dart';
 
@@ -104,7 +109,7 @@ import 'reducers/theme_reducer.dart';
 AppState appReducer(AppState state, dynamic action) {
   return AppState(
     authState: authReducer(state.authState, action),
-    themeState: themeReducer(state.themeState, action),
+    themeState: themeReducer(state.themeState, action),${hasLocalization ? '\n    localeState: LocaleState(locale: localeReducer(state.localeState.locale, action)),' : ''}
   );
 }
 ''';
@@ -385,144 +390,149 @@ AuthState authReducer(AuthState state, dynamic action) {
   context.logger.info('Created file: $reducerFilePath');
 }
 
-/// Generates a sample theme state file
+/// Generates the theme slice: state, actions, reducer and persistence
+/// middleware. The Theme Manager module re-exports these for Redux apps.
 void _generateThemeStateFile(HookContext context, String projectName) {
-  // Generate the theme state model
-  final stateFilePath = '$projectName/lib/core/redux/models/theme_state.dart';
-  final stateContent = '''
-import 'package:equatable/equatable.dart';
+  final files = {
+    '$projectName/lib/core/redux/models/theme_state.dart': '''
 import 'package:flutter/material.dart';
 
-/// Theme mode enum for Redux state
-enum ThemeMode {
+/// The theme the user picked.
+enum ThemeModeEnum {
   light,
   dark,
   system;
-  
-  /// Convert to Flutter's ThemeMode
-  ThemeMode toFlutterThemeMode() {
-    switch (this) {
-      case ThemeMode.light:
-        return ThemeMode.light;
-      case ThemeMode.dark:
-        return ThemeMode.dark;
-      case ThemeMode.system:
-        return ThemeMode.system;
-    }
-  }
+
+  /// Flutter's [ThemeMode] for this value.
+  ThemeMode toThemeMode() => switch (this) {
+        ThemeModeEnum.light => ThemeMode.light,
+        ThemeModeEnum.dark => ThemeMode.dark,
+        ThemeModeEnum.system => ThemeMode.system,
+      };
+
+  /// Display name.
+  String get label => switch (this) {
+        ThemeModeEnum.light => 'Light',
+        ThemeModeEnum.dark => 'Dark',
+        ThemeModeEnum.system => 'System',
+      };
 }
 
-/// Theme state for Redux
-class ThemeState extends Equatable {
-  final ThemeMode themeMode;
-  
+/// Theme slice of the Redux state.
+@immutable
+class ThemeState {
   const ThemeState({
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeModeEnum.system,
+    this.isInitialized = false,
   });
-  
-  /// Creates the initial theme state
-  factory ThemeState.initial() {
-    return const ThemeState();
-  }
-  
-  /// Creates a new ThemeState with only the specified fields updated
-  ThemeState copyWith({
-    ThemeMode? themeMode,
-  }) {
+
+  factory ThemeState.initial() => const ThemeState();
+
+  final ThemeModeEnum themeMode;
+  final bool isInitialized;
+
+  /// The [ThemeMode] to give MaterialApp.
+  ThemeMode get flutterThemeMode => themeMode.toThemeMode();
+
+  ThemeState copyWith({ThemeModeEnum? themeMode, bool? isInitialized}) {
     return ThemeState(
       themeMode: themeMode ?? this.themeMode,
+      isInitialized: isInitialized ?? this.isInitialized,
     );
   }
-  
+
   @override
-  List<Object> get props => [themeMode];
+  bool operator ==(Object other) =>
+      other is ThemeState &&
+      other.themeMode == themeMode &&
+      other.isInitialized == isInitialized;
+
+  @override
+  int get hashCode => Object.hash(themeMode, isInitialized);
 }
-''';
+''',
+    '$projectName/lib/core/redux/actions/theme_actions.dart': '''
+import '../models/theme_state.dart';
 
-  final stateFile = File(stateFilePath);
-  stateFile.writeAsStringSync(stateContent);
-  context.logger.info('Created file: $stateFilePath');
+/// Loads the saved theme (handled by the theme middleware).
+class LoadThemeAction {}
 
-  // Generate theme actions
-  final actionsFilePath =
-      '$projectName/lib/core/redux/actions/theme_actions.dart';
-  final actionsContent = '''
+/// The saved theme was loaded.
+class ThemeLoadedAction {
+  const ThemeLoadedAction(this.themeMode);
+
+  final ThemeModeEnum themeMode;
+}
+
+/// The user picked a theme; the theme middleware saves it.
+class SetThemeAction {
+  const SetThemeAction(this.themeMode);
+
+  final ThemeModeEnum themeMode;
+}
+''',
+    '$projectName/lib/core/redux/reducers/theme_reducer.dart': '''
+import '../actions/theme_actions.dart';
+import '../models/theme_state.dart';
+
+ThemeState themeReducer(ThemeState state, dynamic action) {
+  if (action is ThemeLoadedAction) {
+    return state.copyWith(themeMode: action.themeMode, isInitialized: true);
+  }
+  if (action is SetThemeAction) {
+    return state.copyWith(themeMode: action.themeMode);
+  }
+  return state;
+}
+''',
+    '$projectName/lib/core/redux/middleware/theme_middleware.dart': '''
 import 'package:redux/redux.dart';
-import 'package:redux_thunk/redux_thunk.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../actions/theme_actions.dart';
 import '../app_state.dart';
 import '../models/theme_state.dart';
 
-/// Action to set theme mode
-class SetThemeModeAction {
-  final ThemeMode themeMode;
-  
-  SetThemeModeAction(this.themeMode);
+const _themeKey = 'app_theme';
+
+/// Loads and saves the theme with SharedPreferences.
+List<Middleware<AppState>> createThemeMiddleware() => [
+      TypedMiddleware<AppState, LoadThemeAction>(_loadTheme).call,
+      TypedMiddleware<AppState, SetThemeAction>(_saveTheme).call,
+    ];
+
+Future<void> _loadTheme(
+  Store<AppState> store,
+  LoadThemeAction action,
+  NextDispatcher next,
+) async {
+  next(action);
+  final prefs = await SharedPreferences.getInstance();
+  final index = prefs.getInt(_themeKey);
+  store.dispatch(ThemeLoadedAction(
+    index == null
+        ? ThemeModeEnum.system
+        : ThemeModeEnum.values[index.clamp(0, ThemeModeEnum.values.length - 1)],
+  ));
 }
 
-/// Action to load theme from storage
-class LoadThemeAction {}
-
-/// Action when theme is loaded from storage
-class ThemeLoadedAction {
-  final ThemeMode themeMode;
-  
-  ThemeLoadedAction(this.themeMode);
+Future<void> _saveTheme(
+  Store<AppState> store,
+  SetThemeAction action,
+  NextDispatcher next,
+) async {
+  next(action);
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setInt(_themeKey, action.themeMode.index);
 }
-
-/// Async action creator to set theme
-Function setThemeMode(ThemeMode themeMode) {
-  return (Store<AppState> store) async {
-    // Save theme preference
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('theme_mode', themeMode.index);
-    
-    // Update state
-    store.dispatch(SetThemeModeAction(themeMode));
+''',
   };
-}
-
-/// Async action creator to load theme from storage
-Function loadTheme() {
-  return (Store<AppState> store) async {
-    final prefs = await SharedPreferences.getInstance();
-    final themeModeIndex = prefs.getInt('theme_mode');
-    
-    if (themeModeIndex != null) {
-      final themeMode = ThemeMode.values[themeModeIndex.clamp(0, ThemeMode.values.length - 1)];
-      store.dispatch(ThemeLoadedAction(themeMode));
-    }
-  };
-}
-''';
-
-  final actionsFile = File(actionsFilePath);
-  actionsFile.writeAsStringSync(actionsContent);
-  context.logger.info('Created file: $actionsFilePath');
-
-  // Generate theme reducer
-  final reducerFilePath =
-      '$projectName/lib/core/redux/reducers/theme_reducer.dart';
-  final reducerContent = '''
-import '../models/theme_state.dart';
-import '../actions/theme_actions.dart';
-
-/// Reducer for theme state
-ThemeState themeReducer(ThemeState state, dynamic action) {
-  if (action is SetThemeModeAction) {
-    return state.copyWith(themeMode: action.themeMode);
-  } else if (action is ThemeLoadedAction) {
-    return state.copyWith(themeMode: action.themeMode);
+  for (final entry in files.entries) {
+    File(entry.key)
+      ..parent.createSync(recursive: true)
+      ..writeAsStringSync(entry.value);
+    context.logger.info('Created file: ${entry.key}');
   }
-  
-  return state;
-}
-''';
-
-  final reducerFile = File(reducerFilePath);
-  reducerFile.writeAsStringSync(reducerContent);
-  context.logger.info('Created file: $reducerFilePath');
 }
 
 /// Updates the main.dart file to use Redux

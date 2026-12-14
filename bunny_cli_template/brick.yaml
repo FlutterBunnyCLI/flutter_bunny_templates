@@ -85,3 +85,33 @@ vars:
     description: Comma-separated build flavors, first is the default (e.g. dev,staging,prod). Blank for none.
     default: ""
     prompt: Build flavors? (e.g. dev,staging,prod; blank for none)
+  tests:
+    type: array
+    description: Tests to generate. Static analysis and architecture tests are always added.
+    defaults:
+      - Unit
+      - Widget
+    prompt: Which tests should the app include?
+    values:
+      - Unit
+      - Widget
+      - Golden
+      - E2E
+  e2e_framework:
+    type: enum
+    description: End-to-end test framework (when E2E tests are selected)
+    default: integration_test
+    prompt: Which end-to-end framework?
+    values:
+      - integration_test
+      - Patrol
+  routing:
+    type: enum
+    description: How the app navigates between screens. GetX apps use GetX routing or Navigator.
+    default: Navigator
+    prompt: Which routing should the app use?
+    values:
+      - Navigator
+      - go_router
+      - auto_route
+      - GetX

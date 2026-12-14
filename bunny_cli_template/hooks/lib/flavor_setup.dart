@@ -356,8 +356,13 @@ void _pubspec(String projectName, List<Flavor> flavors) {
   var content = file.readAsStringSync();
 
   // Bundle each flavor's .env.
-  final envAssets = flavors.map((f) => '    - .env.${f.name}').join('\n');
-  if (RegExp(r'^    - \.env$', multiLine: true).hasMatch(content)) {
+  final envAssets = flavors
+      .map((f) => '    - .env.${f.name}')
+      .where((line) => !RegExp('^${RegExp.escape(line)}\$', multiLine: true)
+          .hasMatch(content))
+      .join('\n');
+  if (envAssets.isNotEmpty &&
+      RegExp(r'^    - \.env$', multiLine: true).hasMatch(content)) {
     content = content.replaceFirst(
       RegExp(r'^    - \.env$', multiLine: true),
       '    - .env\n$envAssets',

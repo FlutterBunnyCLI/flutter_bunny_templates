@@ -111,10 +111,15 @@ void _generateAppDartFile(
     case 'MobX':
       stateManagementImport =
           "import 'package:flutter_mobx/flutter_mobx.dart';\nimport 'package:mobx/mobx.dart';\n";
+      if (modules.contains('Localization')) {
+        stateManagementImport +=
+            "import 'package:$projectName/core/localization/stores/localization_store.dart';\n";
+      }
       break;
     case 'Redux':
       stateManagementImport =
-          "import 'package:flutter_redux/flutter_redux.dart';\nimport 'package:redux/redux.dart';\n";
+          "import 'package:flutter_redux/flutter_redux.dart';\nimport 'package:redux/redux.dart';\n"
+          "import 'package:$projectName/core/redux/app_state.dart';\n";
       break;
   }
 
@@ -454,39 +459,28 @@ $localizationConfig
 String _generateReduxAppClass(String projectName, List<dynamic> modules) {
   final hasTheme = modules.contains('Theme Manager');
   final hasLocalization = modules.contains('Localization');
-  final hasPushNotification = modules.contains('Push Notification');
 
-  String themeBuilder = hasTheme
-      ? '''StoreConnector<AppState, ThemeMode>(
+  // Innermost first: MaterialApp, wrapped by a StoreConnector per slice of
+  // state it reads.
+  var tree = '''MaterialApp(
+          title: '$projectName',
+          debugShowCheckedModeBanner: false,
+          theme: ${hasTheme ? 'AppTheme.light' : 'ThemeData.light(useMaterial3: true)'},
+          darkTheme: ${hasTheme ? 'AppTheme.dark' : 'ThemeData.dark(useMaterial3: true)'},${hasTheme ? '\n          themeMode: themeMode,' : ''}${hasLocalization ? '\n          supportedLocales: AppLocalizations.supportedLocales,\n          localizationsDelegates: AppLocalizations.localizationsDelegates,\n          locale: locale,' : ''}
+          home: const FlutterBunnyScreen(),
+        )''';
+  if (hasLocalization) {
+    tree = '''StoreConnector<AppState, Locale>(
+        converter: (store) => store.state.localeState.locale,
+        builder: (context, locale) => $tree,
+      )''';
+  }
+  if (hasTheme) {
+    tree = '''StoreConnector<AppState, ThemeMode>(
         converter: (store) => store.state.themeState.flutterThemeMode,
-        builder: (context, themeMode) {'''
-      : '';
-
-  String localeBuilder = hasLocalization
-      ? '''StoreConnector<AppState, Locale>(
-          converter: (store) => store.state.localeState.locale,
-          builder: (context, locale) {'''
-      : '';
-
-  String endBuilders = '';
-  if (hasTheme) endBuilders += '        })';
-  if (hasLocalization) endBuilders += '          })';
-
-  final themeConfig = hasTheme
-      ? '''
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            themeMode: themeMode,'''
-      : '''
-            theme: ThemeData.light(useMaterial3: true),
-            darkTheme: ThemeData.dark(useMaterial3: true),''';
-
-  final localizationConfig = hasLocalization
-      ? '''
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            locale: locale,'''
-      : '';
+        builder: (context, themeMode) => $tree,
+      )''';
+  }
 
   return '''
 /// Main App widget that configures the application using Redux.
@@ -500,17 +494,7 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return StoreProvider<AppState>(
       store: store,
-      child: ${themeBuilder}
-        ${localeBuilder}
-          return MaterialApp(
-            title: '$projectName',
-            debugShowCheckedModeBanner: false,
-$themeConfig
-$localizationConfig
-            home: const FlutterBunnyScreen(),
-          );
-        ${endBuilders}
-      ),
+      child: $tree,
     );
   }
 }

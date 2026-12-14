@@ -187,8 +187,6 @@ extension ColorSchemeBuilder on AppColorExtension {
       onSecondary: buttonSecondary,
       error: iconRed,
       onError: textWhite,
-      background: surface,
-      onBackground: textPrimary,
       surface: surface,
       onSurface: textPrimary,
     );
@@ -282,7 +280,7 @@ class AppTheme {
       colorScheme: _lightAppColors.toColorScheme(Brightness.light),
       scaffoldBackgroundColor: _lightAppColors.surface,
       appBarTheme: AppBarTheme(
-        color: _lightAppColors.surface,
+        backgroundColor: _lightAppColors.surface,
       ),
       extensions: [
         _lightAppColors,
@@ -298,7 +296,7 @@ class AppTheme {
       colorScheme: _darkAppColors.toColorScheme(Brightness.dark),
       scaffoldBackgroundColor: _darkAppColors.surface,
       appBarTheme: AppBarTheme(
-        color: _darkAppColors.surface,
+        backgroundColor: _darkAppColors.surface,
       ),
       extensions: [
         _darkAppColors,
@@ -806,6 +804,7 @@ class ThemeController extends GetxController {
       _themeMode.value = ThemeModeEnum.values[
         themeIndex.clamp(0, ThemeModeEnum.values.length - 1)
       ];
+      update();
     }
   }
   
@@ -814,6 +813,7 @@ class ThemeController extends GetxController {
     if (_themeMode.value == mode) return;
     
     _themeMode.value = mode;
+    update();
     
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_themeKey, mode.index);
@@ -937,150 +937,12 @@ final themeStore = ThemeStore();
       break;
 
     case 'Redux':
+      // The theme slice lives in lib/core/redux with the rest of the state.
       content = '''
-import 'package:flutter/material.dart';
-import 'package:redux/redux.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-/// Enum representing different theme modes
-enum ThemeModeEnum {
-  light,
-  dark,
-  system;
-
-  /// Convert ThemeModeEnum to Flutter's ThemeMode
-  ThemeMode toThemeMode() {
-    switch (this) {
-      case ThemeModeEnum.light:
-        return ThemeMode.light;
-      case ThemeModeEnum.dark:
-        return ThemeMode.dark;
-      case ThemeModeEnum.system:
-        return ThemeMode.system;
-    }
-  }
-
-  /// Get the string name of the theme mode
-  String get name {
-    switch (this) {
-      case ThemeModeEnum.light:
-        return 'Light';
-      case ThemeModeEnum.dark:
-        return 'Dark';
-      case ThemeModeEnum.system:
-        return 'System';
-    }
-  }
-}
-
-/// Theme state for Redux
-class ThemeState {
-  final ThemeModeEnum themeMode;
-  final bool isInitialized;
-  
-  ThemeState({
-    required this.themeMode,
-    required this.isInitialized,
-  });
-  
-  factory ThemeState.initial() => ThemeState(
-    themeMode: ThemeModeEnum.system,
-    isInitialized: false,
-  );
-  
-  ThemeState copyWith({
-    ThemeModeEnum? themeMode,
-    bool? isInitialized,
-  }) {
-    return ThemeState(
-      themeMode: themeMode ?? this.themeMode,
-      isInitialized: isInitialized ?? this.isInitialized,
-    );
-  }
-  
-  /// Get Flutter ThemeMode for MaterialApp
-  ThemeMode get flutterThemeMode => themeMode.toThemeMode();
-  
-  /// Check if dark mode is active (including system dark mode)
-  bool get isDarkMode {
-    if (themeMode == ThemeModeEnum.system) {
-      final brightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
-      return brightness == Brightness.dark;
-    }
-    return themeMode == ThemeModeEnum.dark;
-  }
-}
-
-/// Theme actions for Redux
-class LoadThemeAction {}
-
-class ThemeLoadedAction {
-  final ThemeModeEnum themeMode;
-  
-  ThemeLoadedAction(this.themeMode);
-}
-
-class SetThemeAction {
-  final ThemeModeEnum themeMode;
-  
-  SetThemeAction(this.themeMode);
-}
-
-/// Theme reducer for Redux
-ThemeState themeReducer(ThemeState state, dynamic action) {
-  if (action is ThemeLoadedAction) {
-    return state.copyWith(
-      themeMode: action.themeMode,
-      isInitialized: true,
-    );
-  } else if (action is SetThemeAction) {
-    return state.copyWith(themeMode: action.themeMode);
-  }
-  
-  return state;
-}
-
-/// Theme middleware for Redux
-List<Middleware<AppState>> createThemeMiddleware() {
-  return [
-    TypedMiddleware<AppState, LoadThemeAction>(_loadTheme),
-    TypedMiddleware<AppState, SetThemeAction>(_saveTheme),
-  ];
-}
-
-void _loadTheme(Store<AppState> store, LoadThemeAction action, NextDispatcher next) async {
-  next(action);
-  
-  final prefs = await SharedPreferences.getInstance();
-  final themeIndex = prefs.getInt('app_theme');
-  
-  if (themeIndex != null) {
-    final themeMode = ThemeModeEnum.values[
-      themeIndex.clamp(0, ThemeModeEnum.values.length - 1)
-    ];
-    store.dispatch(ThemeLoadedAction(themeMode));
-  } else {
-    store.dispatch(ThemeLoadedAction(ThemeModeEnum.system));
-  }
-}
-
-void _saveTheme(Store<AppState> store, SetThemeAction action, NextDispatcher next) async {
-  next(action);
-  
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setInt('app_theme', action.themeMode.index);
-}
-
-/// Example AppState for Redux
-class AppState {
-  final ThemeState themeState;
-  
-  AppState({required this.themeState});
-  
-  factory AppState.initial() => AppState(
-    themeState: ThemeState.initial(),
-  );
-}
+export '../../redux/actions/theme_actions.dart';
+export '../../redux/middleware/theme_middleware.dart';
+export '../../redux/models/theme_state.dart';
+export '../../redux/reducers/theme_reducer.dart';
 ''';
       break;
 

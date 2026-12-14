@@ -154,7 +154,7 @@ $stateDeclaration
     }
   }
 
- void _sendTestNotification() async {
+ Future<void> _sendTestNotification() async {
     final notification = PushNotificationModel(
       title: 'Test Notification',
       body: 'This is a test notification from your app',
@@ -162,6 +162,7 @@ $stateDeclaration
     );
 
     await notificationHandler.showLocalNotification(notification);
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -220,7 +221,7 @@ $stateDeclaration
 ''';
 
   final file = File(filePath);
-  file.writeAsStringSync(content);
+  file.writeAsStringSync(_withSurfaceCard(content));
   context.logger.info('Created file: $filePath');
 }
 
@@ -244,7 +245,7 @@ import 'package:get/route_manager.dart';  // Add this for Get.changeTheme''';
   final themeImports = hasThemeManager
       ? '''
 import 'package:$projectName/core/design_system/theme_extension/app_theme_extension.dart';
-import 'package:$projectName/core/design_system/theme_extension/theme_controller.dart';'''
+import 'package:$projectName/core/design_system/theme_extension/theme_manager.dart';'''
       : '';
 
   final localizationImports = hasLocalization
@@ -315,7 +316,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
     }
   }
 
- void _sendTestNotification() async {
+ Future<void> _sendTestNotification() async {
     final notification = PushNotificationModel(
       title: 'Test Notification',
       body: 'This is a test notification from your app',
@@ -323,6 +324,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
     );
 
     await notificationHandler.showLocalNotification(notification);
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -408,13 +410,13 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: context.theme.colors.surfaceCard,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -484,7 +486,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: context.theme.colors.activeButton.withOpacity(0.3),
+                          color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -542,13 +544,13 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: ${hasThemeManager ? 'context.theme.colors.surfaceCard' : 'Colors.grey[200]'},
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -571,7 +573,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
                     notificationsEnabled = value;
                   });
                 },
-                activeColor: ${hasThemeManager ? 'context.theme.colors.activeButton' : 'Colors.blue'},
+                activeThumbColor: ${hasThemeManager ? 'context.theme.colors.activeButton' : 'Colors.blue'},
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               ),
 
@@ -656,13 +658,13 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: ${hasThemeManager ? 'context.theme.colors.surfaceCard' : 'Colors.grey[200]'},
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -670,7 +672,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
           ),
           child: Column(
             children: Localization.supportedLocales.map((locale) {
-              return RadioListTile<String>(
+              return ListTile(
                 title: Row(
                   children: [
                     Text(
@@ -684,14 +686,15 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
                     ),
                   ],
                 ),
-                value: locale.languageCode,
-                groupValue: currentLocale.languageCode,
-                onChanged: (value) {
-                  if (value != null) {
+                selected: locale.languageCode == currentLocale.languageCode,
+                trailing: locale.languageCode == currentLocale.languageCode
+                    ? const Icon(Icons.check_circle)
+                    : null,
+                onTap: () {
+                  final value = locale.languageCode;
                     Get.find<LocalizationController>().setLocale(value);
-                  }
                 },
-                activeColor: ${hasThemeManager ? 'context.theme.colors.activeButton' : 'Colors.blue'},
+                selectedColor: ${hasThemeManager ? 'context.theme.colors.activeButton' : 'Colors.blue'},
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               );
             }).toList(),
@@ -739,7 +742,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? ${hasThemeManager ? 'context.theme.colors.activeButton.withOpacity(0.1)' : 'Colors.blue.withOpacity(0.1)'}
+                              ? ${hasThemeManager ? 'context.theme.colors.activeButton.withValues(alpha: 0.1)' : 'Colors.blue.withValues(alpha: 0.1)'}
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -776,7 +779,7 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
 ''';
 
   final file = File(filePath);
-  file.writeAsStringSync(content);
+  file.writeAsStringSync(_withSurfaceCard(content));
   context.logger
       .info('Created GetX-specific FlutterBunnyScreen file: $filePath');
 }
@@ -813,7 +816,9 @@ import 'package:flutter_mobx/flutter_mobx.dart';''';
     case 'Redux':
       return '''
 import 'package:flutter_redux/flutter_redux.dart';
-import 'package:redux/redux.dart';''';
+import 'package:redux/redux.dart';
+import 'package:$projectName/core/redux/app_state.dart';
+import 'package:$projectName/core/localization/redux/locale_redux.dart';''';
     default:
       return '';
   }
@@ -851,7 +856,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: context.theme.colors.activeButton.withOpacity(0.3),
+                      color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -911,7 +916,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: context.theme.colors.activeButton.withOpacity(0.3),
+                      color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -973,7 +978,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: context.theme.colors.activeButton.withOpacity(0.3),
+                          color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -1036,7 +1041,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: context.theme.colors.activeButton.withOpacity(0.3),
+                          color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -1100,7 +1105,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
                 boxShadow: isSelected
                     ? [
                         BoxShadow(
-                          color: context.theme.colors.activeButton.withOpacity(0.3),
+                          color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -1161,7 +1166,7 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: context.theme.colors.activeButton.withOpacity(0.3),
+                      color: context.theme.colors.activeButton.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -1228,13 +1233,13 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: context.theme.colors.surfaceCard,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1314,13 +1319,13 @@ String _generateNotificationSection(
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: $surfaceColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1343,7 +1348,7 @@ String _generateNotificationSection(
                     notificationsEnabled = value;
                   });
                 },
-                activeColor: $colorStr,
+                activeThumbColor: $colorStr,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               ),
 
@@ -1637,7 +1642,7 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
     case 'Bloc':
     case 'BLoC':
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1651,21 +1656,22 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             context.read<LocaleBloc>().add(ChangeLocaleEvent(value));
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
       break;
 
     case 'Provider':
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1679,21 +1685,22 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             context.changeLocale(value);
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
       break;
 
     case 'Riverpod':
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1707,21 +1714,22 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             ref.read(localeProvider.notifier).setLocale(value);
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
       break;
 
     case 'MobX':
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1735,21 +1743,22 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             localizationStore.setLocale(value);
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
       break;
 
     case 'Redux':
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1763,21 +1772,22 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             StoreProvider.of<AppState>(context).dispatch(setLocale(value));
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
       break;
 
     default:
       languageTile = '''
-      return RadioListTile<String>(
+      return ListTile(
         title: Row(
           children: [
             Text(
@@ -1791,14 +1801,15 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
             ),
           ],
         ),
-        value: locale.languageCode,
-        groupValue: currentLocale.languageCode,
-        onChanged: (value) {
-          if (value != null) {
+        selected: locale.languageCode == currentLocale.languageCode,
+        trailing: locale.languageCode == currentLocale.languageCode
+            ? const Icon(Icons.check_circle)
+            : null,
+        onTap: () {
+          final value = locale.languageCode;
             localeManager.setLocaleByLanguageCode(value);
-          }
         },
-        activeColor: $colorStr,
+        selectedColor: $colorStr,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       );''';
   }
@@ -1823,13 +1834,13 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
           ],
         ),
         const SizedBox(height: 16),
-        Container(
+        _SurfaceCard(
           decoration: BoxDecoration(
             color: $surfaceColor,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1902,7 +1913,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -1968,7 +1979,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -2033,7 +2044,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -2097,7 +2108,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -2162,7 +2173,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -2227,7 +2238,7 @@ String _generateLanguagePickerMethod(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? $colorStr.withOpacity(0.1)
+                              ? $colorStr.withValues(alpha: 0.1)
                               : Colors.transparent,
                           shape: BoxShape.circle,
                         ),
@@ -2495,4 +2506,29 @@ class RouteConstants {
       }
     }
   }
+}
+
+/// Adds [_SurfaceCard] to a screen that uses it. List tiles paint their
+/// background and ink on the nearest Material, so a card needs its own
+/// (transparent) Material inside the decoration, or Flutter asserts that
+/// the tiles' ink is hidden.
+String _withSurfaceCard(String content) {
+  if (!content.contains('_SurfaceCard(')) return content;
+  return '''$content
+/// A decorated card whose list tiles keep their ink effects.
+class _SurfaceCard extends StatelessWidget {
+  const _SurfaceCard({required this.decoration, required this.child});
+
+  final BoxDecoration decoration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: decoration,
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+''';
 }

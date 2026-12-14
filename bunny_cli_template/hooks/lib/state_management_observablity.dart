@@ -146,38 +146,41 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// BLoC Observer for monitoring BLoC events and state changes
 class AppBlocObserver extends BlocObserver {
   @override
-  void onCreate(BlocBase bloc) {
+  void onCreate(BlocBase<dynamic> bloc) {
     super.onCreate(bloc);
     _log('onCreate -- bloc: \${bloc.runtimeType}');
   }
 
   @override
-  void onEvent(Bloc bloc, Object? event) {
+  void onEvent(Bloc<dynamic, dynamic> bloc, Object? event) {
     super.onEvent(bloc, event);
     _log('onEvent -- bloc: \${bloc.runtimeType}, event: \$event');
   }
 
   @override
-  void onChange(BlocBase bloc, Change change) {
+  void onChange(BlocBase<dynamic> bloc, Change<dynamic> change) {
     super.onChange(bloc, change);
     _log('onChange -- bloc: \${bloc.runtimeType}, change: \$change');
   }
 
   @override
-  void onTransition(Bloc bloc, Transition transition) {
+  void onTransition(
+    Bloc<dynamic, dynamic> bloc,
+    Transition<dynamic, dynamic> transition,
+  ) {
     super.onTransition(bloc, transition);
     _log(
         'onTransition -- bloc: \${bloc.runtimeType}, transition: \$transition');
   }
 
   @override
-  void onError(BlocBase bloc, Object error, StackTrace stackTrace) {
+  void onError(BlocBase<dynamic> bloc, Object error, StackTrace stackTrace) {
     _log('onError -- bloc: \${bloc.runtimeType}, error: \$error');
     super.onError(bloc, error, stackTrace);
   }
 
   @override
-  void onClose(BlocBase bloc) {
+  void onClose(BlocBase<dynamic> bloc) {
     super.onClose(bloc);
     _log('onClose -- bloc: \${bloc.runtimeType}');
   }
