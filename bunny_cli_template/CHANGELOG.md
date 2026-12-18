@@ -1,3 +1,9 @@
+# 0.2.1
+
+- Feature-First architecture: `domain/models`, a `data` repository and `presentation` per feature, repositories registered in get_it (`lib/core/di/injector.dart`), and architecture rules for the layers. Replaces the unused Feature-Driven (flutter_modular) code.
+- Riverpod apps use `@riverpod` code generation (`riverpod_annotation` and `riverpod_generator`) for feature notifiers, view models, controllers, theme, locale and network providers.
+- Bloc apps get a bloc, events and states per feature, plus a generated unit test. `state_management` is normalised once (`BLoC` and `bloc` map to `Bloc`), so the earlier `BLoC`-only checks no longer skip them.
+
 # 0.2.0
 
 - Native folders come from the chosen Flutter SDK's `flutter create` (Flutter 3.32 to 3.50).

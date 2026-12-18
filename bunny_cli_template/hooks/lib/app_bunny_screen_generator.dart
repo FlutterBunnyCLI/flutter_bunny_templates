@@ -787,7 +787,6 @@ class _FlutterBunnyScreenState extends State<FlutterBunnyScreen> {
 /// Generates imports based on state management
 String _generateStateImports(String stateManagement, String projectName) {
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       return '''
 import 'package:$projectName/core/localization/bloc/locale_bloc.dart';
@@ -833,7 +832,6 @@ String _generateThemeSection(String stateManagement, bool hasLocalization) {
 
   String themeButton;
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       themeButton = '''
   Widget _buildThemeModeButton(ThemeModeEnum mode, IconData icon, String label) {
@@ -1427,7 +1425,6 @@ String _generateLanguageActionButton(
       hasThemeManager ? 'context.theme.colors.textPrimary' : 'Colors.black';
 
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       return '''
         actions: [
@@ -1564,7 +1561,6 @@ String _generateLanguageSectionCall(String stateManagement) {
   }
 
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       return '''
       BlocBuilder<LocaleBloc, LocaleState>(
@@ -1640,7 +1636,6 @@ String _generateLanguageSection(String stateManagement, bool hasThemeManager) {
 
   switch (stateManagement) {
     case 'Bloc':
-    case 'BLoC':
       languageTile = '''
       return ListTile(
         title: Row(
@@ -1881,7 +1876,6 @@ String _generateLanguagePickerMethod(
 
   switch (stateManagement) {
     case 'Bloc':
-    case 'BLoC':
       languageListTiles = '''
         return BlocBuilder<LocaleBloc, LocaleState>(
           builder: (context, state) {

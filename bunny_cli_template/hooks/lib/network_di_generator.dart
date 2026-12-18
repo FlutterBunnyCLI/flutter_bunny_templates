@@ -8,8 +8,9 @@ import 'network_layer_generator.dart';
 ///
 /// - always: `lib/core/network/network_module.dart`, a composition root with
 ///   `NetworkModule.instance`
-/// - Clean Architecture: registered in get_it via `setupInjector()`, which
-///   `main()` now calls
+/// - Clean Architecture and Feature-First: registered in get_it via
+///   `setupInjector()`, which `main()` now calls. Feature-First also
+///   registers each feature's repository there
 /// - Riverpod: `networkModuleProvider` and `postServiceProvider`
 /// - GetX: `Get.put` in `main()`
 ///
@@ -23,20 +24,28 @@ void integrateNetworkDependencies(
 }) {
   final hasNetwork = modules.contains('Network Layer');
   final isClean = architecture == 'Clean Architecture';
+  final isFeatureFirst = architecture == 'Feature-First';
+  final injectorPath = isFeatureFirst
+      ? 'core/di/injector.dart'
+      : 'infrastructure/injector/injector.dart';
   final kind = ApiClientKind.parse(context.vars['api_client']);
 
   if (hasNetwork) {
     _write('$projectName/lib/core/network/network_module.dart', _module(kind));
   }
 
-  if (isClean) {
+  if (isClean || isFeatureFirst) {
     _write(
-      '$projectName/lib/infrastructure/injector/injector.dart',
-      _injector(projectName, hasNetwork: hasNetwork),
+      '$projectName/lib/$injectorPath',
+      _injector(
+        projectName,
+        hasNetwork: hasNetwork,
+        repositories: isFeatureFirst ? _featureRepositories(projectName) : [],
+      ),
     );
     _addToMain(
       projectName,
-      imports: ["import 'package:$projectName/infrastructure/injector/injector.dart';"],
+      imports: ["import 'package:$projectName/$injectorPath';"],
       statement: '  // Register dependencies with get_it.\n  setupInjector();',
     );
   }
@@ -48,7 +57,7 @@ void integrateNetworkDependencies(
       '$projectName/lib/core/network/network_providers.dart',
       _riverpodProviders,
     );
-  } else if (stateManagement == 'GetX' && !isClean) {
+  } else if (stateManagement == 'GetX' && !isClean && !isFeatureFirst) {
     _addToMain(
       projectName,
       imports: [
@@ -94,58 +103,99 @@ void _addToMain(
   file.writeAsStringSync(content);
 }
 
-String _injector(String projectName, {required bool hasNetwork}) {
-  if (!hasNetwork) {
-    return '''
-import 'package:get_it/get_it.dart';
-
-/// The app's service locator.
-final getIt = GetIt.instance;
-
-/// Registers dependencies. Called from `main()` before `runApp`.
-void setupInjector() {
-  // Register your services here, for example:
-  // getIt.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl());
-}
-''';
+/// Feature-First repositories: `lib/features/<f>/data/<f>_repository.dart`,
+/// as (class name, import path).
+List<(String, String)> _featureRepositories(String projectName) {
+  final root = Directory('$projectName/lib/features');
+  if (!root.existsSync()) return const [];
+  final found = <(String, String)>[];
+  for (final dir in root.listSync().whereType<Directory>()) {
+    final name = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
+    final file = File('${dir.path}/data/${name}_repository.dart');
+    if (!file.existsSync()) continue;
+    final match =
+        RegExp(r'^class (\w+Repository)\b', multiLine: true)
+            .firstMatch(file.readAsStringSync());
+    if (match == null) continue;
+    found.add((
+      match[1]!,
+      'package:$projectName/features/$name/data/${name}_repository.dart',
+    ));
   }
-  return '''
-import 'package:get_it/get_it.dart';
-import 'package:$projectName/core/network/network_module.dart';
-import 'package:$projectName/core/network/services/post_service.dart';
+  found.sort((a, b) => a.$2.compareTo(b.$2));
+  return found;
+}
 
-/// The app's service locator.
-final getIt = GetIt.instance;
+String _injector(
+  String projectName, {
+  required bool hasNetwork,
+  required List<(String, String)> repositories,
+}) {
+  final imports = [
+    "import 'package:get_it/get_it.dart';",
+    if (hasNetwork) ...[
+      "import 'package:$projectName/core/network/network_module.dart';",
+      "import 'package:$projectName/core/network/services/post_service.dart';",
+    ],
+    for (final (_, path) in repositories) "import '$path';",
+  ]..sort((a, b) {
+      // dart: and other packages before the app's own imports.
+      final own = "import 'package:$projectName/";
+      final aOwn = a.startsWith(own), bOwn = b.startsWith(own);
+      if (aOwn != bOwn) return aOwn ? 1 : -1;
+      return a.compareTo(b);
+    });
 
-/// Registers dependencies. Called from `main()` before `runApp`.
-void setupInjector() {
+  final registrations = [
+    if (hasNetwork) ...[
+      '    ..registerSingleton<NetworkModule>(NetworkModule.instance)',
+      '    ..registerLazySingleton<PostService>(\n'
+          '      () => getIt<NetworkModule>().postService,\n'
+          '    )',
+    ],
+    for (final (name, _) in repositories)
+      '    ..registerLazySingleton<$name>($name.new)',
+  ];
+  final body = registrations.isEmpty
+      ? '''
+  // Register your services here, for example:
+  // getIt.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl());'''
+      : '''
   getIt
-    ..registerSingleton<NetworkModule>(NetworkModule.instance)
-    ..registerLazySingleton<PostService>(
-      () => getIt<NetworkModule>().postService,
-    );
+${registrations.join('\n')};
 
   // Register your own services here, for example:
-  // getIt.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl());
+  // getIt.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl());''';
+
+  return '''
+${imports.join('\n')}
+
+/// The app's service locator.
+final getIt = GetIt.instance;
+
+/// Registers dependencies. Called from `main()` before `runApp`.
+void setupInjector() {
+$body
 }
 ''';
 }
 
 const _riverpodProviders = r'''
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'network_module.dart';
 import 'services/post_service.dart';
 
-/// The shared network layer. Override it in tests with
-/// `networkModuleProvider.overrideWithValue(...)`.
-final networkModuleProvider = Provider<NetworkModule>(
-  (ref) => NetworkModule.instance,
-);
+part 'network_providers.g.dart';
 
-final postServiceProvider = Provider<PostService>(
-  (ref) => ref.watch(networkModuleProvider).postService,
-);
+/// The shared network layer, exposed as `networkModuleProvider`. Override it
+/// in tests with `networkModuleProvider.overrideWithValue(...)`.
+@Riverpod(keepAlive: true)
+NetworkModule networkModule(Ref ref) => NetworkModule.instance;
+
+/// Exposed as `postServiceProvider`.
+@Riverpod(keepAlive: true)
+PostService postService(Ref ref) => ref.watch(networkModuleProvider).postService;
 ''';
 
 String _module(ApiClientKind kind) {

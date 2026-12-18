@@ -79,7 +79,7 @@ class CleanLayers {
   final String? getByIdUseCase;
 }
 
-enum StateHolderKind { changeNotifier, riverpod, getx, mobx, plain, redux }
+enum StateHolderKind { bloc, changeNotifier, riverpod, getx, mobx, plain, redux }
 
 class StateHolderInfo {
   StateHolderInfo({
@@ -255,8 +255,7 @@ FeatureInfo _scanFeature(String projectName, Directory dir) {
     final source = entry.value;
     final file = entry.key;
 
-    final riverpod = RegExp(r'final (\w+) = NotifierProvider<(\w+), \w+>')
-        .firstMatch(source);
+    final riverpod = _riverpodNotifier(source);
     StateHolderInfo holder(StateHolderKind kind, String className,
             {String? providerName}) =>
         StateHolderInfo(
@@ -267,11 +266,17 @@ FeatureInfo _scanFeature(String projectName, Directory dir) {
           providerName: providerName,
         );
 
-    if (riverpod != null && source.contains('Future<void> fetchData')) {
+    final bloc = RegExp(r'class ((\w+)Bloc) extends Bloc<\2Event, \2State>')
+        .firstMatch(source);
+    if (bloc != null &&
+        file.path.endsWith('_bloc.dart') &&
+        source.contains('on<${bloc[2]}Fetch>')) {
+      feature.stateHolders.add(holder(StateHolderKind.bloc, bloc[1]!));
+    } else if (riverpod != null && source.contains('Future<void> fetchData')) {
       feature.stateHolders.add(holder(
         StateHolderKind.riverpod,
-        riverpod[2]!,
-        providerName: riverpod[1],
+        riverpod.className,
+        providerName: riverpod.providerName,
       ));
     } else if (classIn(source, RegExp(r'class (\w+) extends GetxController'))
         case final name? when source.contains('Future<void> fetchData')) {
@@ -350,6 +355,23 @@ FeatureInfo _scanFeature(String projectName, Directory dir) {
   }
 
   return feature;
+}
+
+/// A `@riverpod` / `@Riverpod(...)` notifier class in [source], with the
+/// provider name riverpod_generator 3 gives it: `FooNotifier` and `Foo`
+/// become `fooProvider`, `FooViewModel` becomes `fooViewModelProvider`.
+({String className, String providerName})? _riverpodNotifier(String source) {
+  final match = RegExp(r'@[Rr]iverpod\b[^\n]*\nclass (\w+) extends _\$\1\b')
+      .firstMatch(source);
+  if (match == null) return null;
+  final className = match[1]!;
+  final base = className.endsWith('Notifier') && className != 'Notifier'
+      ? className.substring(0, className.length - 'Notifier'.length)
+      : className;
+  return (
+    className: className,
+    providerName: '${base[0].toLowerCase()}${base.substring(1)}Provider',
+  );
 }
 
 extension<T extends Object> on T {

@@ -33,6 +33,7 @@ void generateStaticAnalysis(
 }) {
   final archKey = switch (architecture) {
     'Clean Architecture' => 'clean',
+    'Feature-First' => 'feature_first',
     'MVVM' => 'mvvm',
     _ => 'mvc',
   };
@@ -195,7 +196,7 @@ bool _isGenerated(String path) =>
     path.contains('/generated/');
 
 void main() {
-  test('lib/ follows the ${archKey == 'clean' ? 'Clean Architecture' : archKey.toUpperCase()} rules', () {
+  test('lib/ follows the ${switch (archKey) { 'clean' => 'Clean Architecture', 'feature_first' => 'Feature-First', _ => archKey.toUpperCase() }} rules', () {
     final violations = <String>[];
     final files = Directory('lib')
         .listSync(recursive: true)

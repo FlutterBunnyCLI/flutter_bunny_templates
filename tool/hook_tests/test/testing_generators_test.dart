@@ -199,7 +199,7 @@ class SettingsPage extends StatelessWidget {
 
     final holders = {
       'ChangeNotifier': ('class AuthViewModel extends ChangeNotifier {\n  Future<void> fetchData() async {}\n}', StateHolderKind.changeNotifier),
-      'Riverpod': ('final authProvider = NotifierProvider<AuthViewModel, AuthState>(AuthViewModel.new);\nclass AuthViewModel extends Notifier<AuthState> {\n  Future<void> fetchData() async {}\n}', StateHolderKind.riverpod),
+      'Riverpod': ('@riverpod\nclass AuthViewModel extends _\$AuthViewModel {\n  Future<void> fetchData() async {}\n}', StateHolderKind.riverpod),
       'GetX': ('class AuthViewModel extends GetxController {\n  Future<void> fetchData() async {}\n}', StateHolderKind.getx),
       'MobX': ('class AuthViewModel = _AuthViewModel with _\$AuthViewModel;\nabstract class _AuthViewModel with Store {\n  Future<void> fetchData() async {}\n}', StateHolderKind.mobx),
       'plain': ('class AuthViewModel {\n  bool isLoading = false;\n  Future<void> fetchData() async {}\n}', StateHolderKind.plain),
@@ -212,10 +212,32 @@ class SettingsPage extends StatelessWidget {
         expect(holder.kind, entry.value.$2);
         expect(holder.className, 'AuthViewModel');
         if (entry.value.$2 == StateHolderKind.riverpod) {
-          expect(holder.providerName, 'authProvider');
+          expect(holder.providerName, 'authViewModelProvider');
         }
       });
     }
+
+    test('names a Riverpod notifier provider like riverpod_generator', () {
+      write('app/lib/features/auth/presentation/providers/auth_provider.dart',
+          '@Riverpod(keepAlive: true)\nclass AuthNotifier extends _\$AuthNotifier {\n  Future<void> fetchData() async {}\n}');
+      final holder =
+          inDirectory(root, () => scanFeatures('app')).single.stateHolders.single;
+      expect(holder.className, 'AuthNotifier');
+      expect(holder.providerName, 'authProvider');
+    });
+
+    test('detects a Bloc that handles a fetch event', () {
+      const dir = 'app/lib/features/auth/presentation/bloc';
+      write('$dir/auth_bloc.dart',
+          'class AuthBloc extends Bloc<AuthEvent, AuthState> {\n  AuthBloc() : super(AuthInitial()) {\n    on<AuthFetch>(_onFetch);\n  }\n}');
+      write('$dir/auth_event.dart', 'abstract class AuthEvent {}');
+      write('$dir/auth_state.dart', 'abstract class AuthState {}');
+      final holder =
+          inDirectory(root, () => scanFeatures('app')).single.stateHolders.single;
+      expect(holder.kind, StateHolderKind.bloc);
+      expect(holder.className, 'AuthBloc');
+      expect(holder.importPath, 'features/auth/presentation/bloc/auth_bloc.dart');
+    });
 
     test('detects a Redux slice', () {
       const f = 'app/lib/features/auth/controllers';
@@ -286,6 +308,21 @@ class AuthView extends StatelessWidget {
       expect(exists('app/test/goldens'), isFalse);
       expect(read('app/pubspec.yaml'), contains('  mocktail: ^1.0.4'));
       expect(read('app/TESTING.md'), contains('## Widget tests'));
+    });
+
+    test('Bloc tests import the event and state files', () {
+      scaffoldApp();
+      const dir = 'app/lib/features/auth/viewmodels';
+      write('$dir/auth_bloc.dart',
+          'class AuthBloc extends Bloc<AuthEvent, AuthState> {\n  AuthBloc() : super(AuthInitial()) {\n    on<AuthFetch>(_onFetch);\n  }\n}');
+      generate(['Unit']);
+      final test = read('app/test/features/auth/auth_bloc_test.dart');
+      expect(test,
+          contains("import 'package:app/features/auth/viewmodels/auth_event.dart';"));
+      expect(test,
+          contains("import 'package:app/features/auth/viewmodels/auth_state.dart';"));
+      expect(test, contains('isA<AuthInitial>()'));
+      expect(test, contains('bloc.add(const AuthFetch());'));
     });
 
     test('golden tests use Alchemist CI goldens', () {

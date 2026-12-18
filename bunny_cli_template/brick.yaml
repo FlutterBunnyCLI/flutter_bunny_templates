@@ -1,6 +1,6 @@
 name: bunny_cli_template
 description: A generator for flutter bunny cli.
-version: 0.2.0
+version: 0.2.1
 
 environment:
   mason: ">=0.1.0"
@@ -24,7 +24,7 @@ vars:
       - Clean Architecture
       - MVVM
       - MVC
-      # - Feature-Driven
+      - Feature-First
   state_management:
     type: enum
     description: The state management solution to use

@@ -414,7 +414,6 @@ void _generateThemeManagerFile(HookContext context, String projectName) {
 
   // Different implementations based on state management
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       content = '''
 import 'package:bloc/bloc.dart';
@@ -653,8 +652,10 @@ extension ThemeProviderExtension on BuildContext {
     case 'Riverpod':
       content = '''
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+part 'theme_manager.g.dart';
 
 /// Enum representing different theme modes
 enum ThemeModeEnum {
@@ -687,11 +688,9 @@ enum ThemeModeEnum {
   }
 }
 
-/// Provider for theme settings
-final themeProvider = NotifierProvider<ThemeNotifier, ThemeModeEnum>(ThemeNotifier.new);
-
-/// Notifier for theme state
-class ThemeNotifier extends Notifier<ThemeModeEnum> {
+/// Theme settings, exposed as `themeProvider` (generated).
+@Riverpod(keepAlive: true)
+class ThemeNotifier extends _\$ThemeNotifier {
   static const String _themeKey = 'app_theme';
 
   @override
@@ -723,8 +722,9 @@ class ThemeNotifier extends Notifier<ThemeModeEnum> {
   }
 }
 
-/// Provider to check if dark mode is active
-final isDarkModeProvider = Provider<bool>((ref) {
+/// Whether dark mode is active, exposed as `isDarkModeProvider` (generated).
+@Riverpod(keepAlive: true)
+bool isDarkMode(Ref ref) {
   final themeMode = ref.watch(themeProvider);
   
   if (themeMode == ThemeModeEnum.system) {
@@ -733,13 +733,14 @@ final isDarkModeProvider = Provider<bool>((ref) {
   }
   
   return themeMode == ThemeModeEnum.dark;
-});
+}
 
-/// Provider for Flutter's ThemeMode
-final flutterThemeModeProvider = Provider<ThemeMode>((ref) {
+/// Flutter's ThemeMode, exposed as `flutterThemeModeProvider` (generated).
+@Riverpod(keepAlive: true)
+ThemeMode flutterThemeMode(Ref ref) {
   final themeMode = ref.watch(themeProvider);
   return themeMode.toThemeMode();
-});
+}
 ''';
       break;
 

@@ -341,6 +341,39 @@ String _stateHolderTest(
 ) {
   final import = "import 'package:$projectName/${holder.importPath}';";
   switch (holder.kind) {
+    case StateHolderKind.bloc:
+      final prefix = holder.className.replaceFirst(RegExp(r'Bloc$'), '');
+      final base = holder.importPath.replaceFirst(RegExp(r'_bloc\.dart$'), '');
+      return '''
+import 'package:flutter_test/flutter_test.dart';
+$import
+import 'package:$projectName/${base}_event.dart';
+import 'package:$projectName/${base}_state.dart';
+
+void main() {
+  group('${holder.className}', () {
+    late ${holder.className} bloc;
+
+    setUp(() => bloc = ${holder.className}());
+    tearDown(() => bloc.close());
+
+    test('starts in the initial state', () {
+      expect(bloc.state, isA<${prefix}Initial>());
+    });
+
+    test('fetching emits loading, then loaded', () async {
+      final states = expectLater(
+        bloc.stream,
+        emitsInOrder([isA<${prefix}Loading>(), isA<${prefix}Loaded>()]),
+      );
+
+      bloc.add(const ${prefix}Fetch());
+
+      await states;
+    });
+  });
+}
+''';
     case StateHolderKind.changeNotifier:
       return '''
 import 'package:flutter_test/flutter_test.dart';
@@ -381,7 +414,11 @@ void main() {
   group('${holder.providerName}', () {
     late ProviderContainer container;
 
-    setUp(() => container = ProviderContainer());
+    setUp(() {
+      container = ProviderContainer();
+      // Keep the (auto-dispose) provider alive for the whole test.
+      container.listen(${holder.providerName}, (_, __) {});
+    });
     tearDown(() => container.dispose());
 
     test('starts idle', () {
