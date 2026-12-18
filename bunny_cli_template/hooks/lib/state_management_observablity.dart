@@ -52,7 +52,7 @@ void _updateMainDartForObservability(
   }
 
   // Add observability setup based on state management
-  if (stateManagement == 'BLoC' || stateManagement == 'Bloc') {
+  if (stateManagement == 'Bloc') {
     // Add BLoC observer setup
     if (!content.contains('Bloc.observer')) {
       final setupPosition =
@@ -138,7 +138,6 @@ void _log(String message) {
 
   // Add state management specific imports and classes
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       content += '''
 import 'package:flutter_bloc/flutter_bloc.dart';

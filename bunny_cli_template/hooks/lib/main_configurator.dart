@@ -26,12 +26,7 @@ void generateMainDart(
     "import 'package:flutter/services.dart';",
   ];
 
-  // Add architecture-specific imports
-  if (architecture == 'Clean Architecture' ||
-      architecture == 'MVVM' ||
-      architecture == 'MVC') {
-    imports.add("import 'package:flutter_dotenv/flutter_dotenv.dart';");
-  }
+  imports.add("import 'package:flutter_dotenv/flutter_dotenv.dart';");
 
   // Add state management imports
   if (stateManagement == 'Bloc') {
@@ -57,14 +52,7 @@ void generateMainDart(
     imports.add("import 'package:$projectName/core/redux/middleware/theme_middleware.dart';");
   }
 
-  // Feature-Driven architecture imports
-  if (architecture == 'Feature-Driven') {
-    imports.add("import 'package:flutter_modular/flutter_modular.dart';");
-    imports.add("import 'package:$projectName/app/app_module.dart';");
-    imports.add("import 'package:$projectName/app/app_widget.dart';");
-  } else {
-    imports.add("import 'package:$projectName/app/app.dart';");
-  }
+  imports.add("import 'package:$projectName/app/app.dart';");
 
   // Add notification handler import if needed
   if (needsFirebase) {
@@ -102,14 +90,10 @@ void main() async {
   }
 
   // Environment variables loading
-  if (architecture == 'Clean Architecture' ||
-      architecture == 'MVVM' ||
-      architecture == 'MVC') {
-    mainContent += '''
+  mainContent += '''
   // Load environment variables
   await dotenv.load(fileName: ".env");
 ''';
-  }
 
   // Setup state management initialization
   if (stateManagement == 'Bloc') {
@@ -138,12 +122,8 @@ void main() async {
   );
 ''';
 
-  // App launch based on architecture and state management
-  if (architecture == 'Feature-Driven') {
-    mainContent += '''
-  runApp(ModularApp(module: AppModule(), child: const AppWidget()));
-''';
-  } else {
+  // App launch based on state management
+  {
     // Run app based on state management
     if (stateManagement == 'Provider') {
       mainContent += '''

@@ -37,7 +37,6 @@ void integrateThemeManager(HookContext context, String projectName,
 
   // Update MaterialApp with theme settings based on state management
   switch (stateManagement) {
-    case 'BLoC':
     case 'Bloc':
       _integrateWithBloc(context, projectName, content, mainDartFile);
       break;

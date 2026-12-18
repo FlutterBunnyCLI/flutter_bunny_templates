@@ -70,7 +70,6 @@ void _generateStateManagementImpl(
     HookContext context, String projectName, String stateManagement) {
   switch (stateManagement) {
     case 'Bloc':
-    case 'BLoC':
       _generateBlocImplementation(context, projectName);
       break;
     case 'Provider':
@@ -678,10 +677,15 @@ void _generateRiverpodImplementation(HookContext context, String projectName) {
   final providerContent = '''
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
 
-class LocaleNotifier extends Notifier<Locale> {
+part 'locale_provider.g.dart';
+
+/// The app's locale, exposed as `localeProvider` (generated).
+@Riverpod(keepAlive: true)
+class LocaleNotifier extends _\$LocaleNotifier {
   static const String _localeKey = 'app_locale';
   
   @override
@@ -716,8 +720,6 @@ class LocaleNotifier extends Notifier<Locale> {
     }
   }
 }
-
-final localeProvider = NotifierProvider<LocaleNotifier, Locale>(LocaleNotifier.new);
 
 // Extensions for use with WidgetRef in Consumer widgets
 extension LocaleRiverpodExtension on WidgetRef {
@@ -1211,7 +1213,6 @@ void _updateMainForLocalization(
   String stateManagementImport = '';
   switch (stateManagement) {
     case 'Bloc':
-    case 'BLoC':
       if (!content.contains('bloc/locale_bloc.dart')) {
         stateManagementImport =
             "import 'package:$projectName/core/localization/bloc/locale_bloc.dart';\n";
@@ -1304,7 +1305,6 @@ void _updateMainForLocalization(
 
     switch (stateManagement) {
       case 'Bloc':
-      case 'BLoC':
         if (content.contains('MultiBlocProvider(')) {
           // If MultiBlocProvider exists, add BlocProvider for LocaleBloc
           final providerPattern = RegExp(r'providers: \[\s*');

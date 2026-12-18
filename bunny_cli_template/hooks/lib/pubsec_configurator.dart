@@ -50,7 +50,7 @@ dependencies:
 ''';
 
   // Add state management dependencies
-  if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
+  if (stateManagement == 'Bloc') {
     pubspecContent += '''
   # BLoC state management
   flutter_bloc: ^9.0.0
@@ -64,8 +64,9 @@ dependencies:
 ''';
   } else if (stateManagement == 'Riverpod') {
     pubspecContent += '''
-  # Riverpod state management
+  # Riverpod state management (code generation with @riverpod)
   flutter_riverpod: ^3.0.0
+  riverpod_annotation: '>=3.0.0 <5.0.0'
 ''';
   } else if (stateManagement == 'GetX') {
     pubspecContent += '''
@@ -120,10 +121,10 @@ dependencies:
   stacked: ^3.4.1
   stacked_services: ^1.3.0
 ''';
-  } else if (architecture == 'Feature-Driven') {
+  } else if (architecture == 'Feature-First') {
     pubspecContent += '''
-  # Feature-Driven Architecture dependencies
-  flutter_modular: '>=6.3.0 <8.0.0'
+  # Feature-First Architecture dependencies
+  get_it: '>=8.0.0 <10.0.0'
 ''';
   }
 
@@ -140,9 +141,15 @@ dev_dependencies:
 ''';
 
   // Add state management-specific dev dependencies
-  if (stateManagement == 'Bloc' || stateManagement == 'BLoC') {
+  if (stateManagement == 'Bloc') {
     pubspecContent += '''
   bloc_test: ^10.0.0
+''';
+  } else if (stateManagement == 'Riverpod') {
+    pubspecContent += '''
+  # 3.x needs analyzer <9, which Flutter 3.50's flutter_test rules out; 4.x
+  # still targets Riverpod 3.
+  riverpod_generator: '>=3.0.0 <5.0.0'
 ''';
   } else if (stateManagement == 'MobX') {
     pubspecContent += '''

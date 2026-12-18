@@ -21,8 +21,8 @@ void createFeatureStructures(HookContext context, String projectName,
       case 'MVC':
         createMVCFeature(context, projectName, featureName, stateManagement);
         break;
-      case 'Feature-Driven':
-        createFeatureDrivenFeature(
+      case 'Feature-First':
+        createFeatureFirstFeature(
             context, projectName, featureName, stateManagement);
         break;
       default:
@@ -223,7 +223,7 @@ class ${toClassName(featureName)}View extends StatelessWidget {
           generateRiverpodViewModel(featureName),
           context);
       break;
-    case 'BLoC':
+    case 'Bloc':
       createBlocFiles(context, projectName,
           'lib/features/$featureName/viewmodels', featureName);
       break;
@@ -367,7 +367,7 @@ class ${toClassName(featureName)}View extends StatelessWidget {
           generateRiverpodController(featureName),
           context);
       break;
-    case 'BLoC':
+    case 'Bloc':
       createBlocFiles(context, projectName,
           'lib/features/$featureName/controllers', featureName);
       break;
@@ -395,22 +395,28 @@ class ${toClassName(featureName)}View extends StatelessWidget {
   }
 }
 
-void createFeatureDrivenFeature(HookContext context, String projectName,
+/// A Feature-First slice: everything for one feature in its own folder, with
+/// a lean layering and no use-case layer.
+///
+/// ```
+/// lib/features/<feature>/
+///   domain/models/<feature>_model.dart   plain Dart, no Flutter imports
+///   data/<feature>_repository.dart       loads and saves models
+///   presentation/pages/                  screens
+///   presentation/widgets/                widgets used only by this feature
+///   presentation/<state>/                bloc, providers, controllers, ...
+/// ```
+///
+/// Repositories are registered in `lib/core/di/injector.dart` (get_it).
+void createFeatureFirstFeature(HookContext context, String projectName,
     String featureName, String stateManagement) {
-  // Create Feature-Driven structure for the feature
-  final baseDirectories = [
-    'lib/features/$featureName/domain/entities',
-    'lib/features/$featureName/domain/repositories',
-    'lib/features/$featureName/domain/usecases',
-    'lib/features/$featureName/data/models',
-    'lib/features/$featureName/data/repositories',
-    'lib/features/$featureName/data/datasources',
-    'lib/features/$featureName/presentation/pages',
-    'lib/features/$featureName/presentation/widgets',
-  ];
-
-  // Create all base directories
-  for (final dir in baseDirectories) {
+  final base = 'lib/features/$featureName';
+  for (final dir in [
+    '$base/domain/models',
+    '$base/data',
+    '$base/presentation/pages',
+    '$base/presentation/widgets',
+  ]) {
     final directory = Directory('$projectName/$dir');
     if (!directory.existsSync()) {
       directory.createSync(recursive: true);
@@ -418,55 +424,78 @@ void createFeatureDrivenFeature(HookContext context, String projectName,
     }
   }
 
-  // Create sample entity
+  createFile('$projectName/$base/domain/models/${featureName}_model.dart',
+      generateFeatureFirstModelTemplate(featureName), context);
+  createFile('$projectName/$base/data/${featureName}_repository.dart',
+      generateFeatureFirstRepositoryTemplate(featureName), context);
+  createFile('$projectName/$base/presentation/pages/${featureName}_page.dart',
+      generatePageTemplate(featureName), context);
   createFile(
-      '$projectName/lib/features/$featureName/domain/entities/${featureName}_entity.dart',
-      generateEntityTemplate(featureName),
-      context);
-
-  // Create sample repository interface
-  createFile(
-      '$projectName/lib/features/$featureName/domain/repositories/${featureName}_repository.dart',
-      generateRepositoryTemplate(featureName),
-      context);
-
-  // Create sample use case
-  createFile(
-      '$projectName/lib/features/$featureName/domain/usecases/${featureName}_usecase.dart',
-      generateUseCaseTemplate(featureName),
-      context);
-
-  // Create sample model
-  createFile(
-      '$projectName/lib/features/$featureName/data/models/${featureName}_model.dart',
-      generateModelTemplate(featureName),
-      context);
-
-  // Create sample repository implementation
-  createFile(
-      '$projectName/lib/features/$featureName/data/repositories/${featureName}_repository_impl.dart',
-      generateRepositoryImplTemplate(featureName),
-      context);
-
-  // Create sample data source
-  createFile(
-      '$projectName/lib/features/$featureName/data/datasources/${featureName}_data_source.dart',
-      generateDataSourceTemplate(featureName),
-      context);
-
-  // Create sample page
-  createFile(
-      '$projectName/lib/features/$featureName/presentation/pages/${featureName}_page.dart',
-      generatePageTemplate(featureName),
-      context);
-
-  // Create sample widget
-  createFile(
-      '$projectName/lib/features/$featureName/presentation/widgets/${featureName}_widget.dart',
+      '$projectName/$base/presentation/widgets/${featureName}_widget.dart',
       generateWidgetTemplate(featureName),
       context);
 
-  // Create state management files
-  createStateManagementFiles(context, projectName,
-      'lib/features/$featureName/presentation', featureName, stateManagement);
+  createStateManagementFiles(
+      context, projectName, '$base/presentation', featureName, stateManagement);
+}
+
+/// The feature's model: plain Dart, so it can be used from any layer.
+String generateFeatureFirstModelTemplate(String featureName) {
+  final className = toClassName(featureName);
+  return '''
+// ${className}Model
+// This file was auto-Generated by Flutter Bunny Cli🐰
+
+class ${className}Model {
+  const ${className}Model({
+    required this.id,
+    required this.name,
+  });
+
+  factory ${className}Model.fromJson(Map<String, dynamic> json) {
+    return ${className}Model(
+      id: json['id'] as String,
+      name: json['name'] as String,
+    );
+  }
+
+  final String id;
+  final String name;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+    };
+  }
+}
+''';
+}
+
+/// The feature's repository: the one place the feature loads and saves data.
+String generateFeatureFirstRepositoryTemplate(String featureName) {
+  final className = toClassName(featureName);
+  return '''
+// ${className}Repository
+// This file was auto-Generated by Flutter Bunny Cli🐰
+import '../domain/models/${featureName}_model.dart';
+
+/// Loads and saves [${className}Model]s. Replace the in-memory store with
+/// API calls (see lib/core/network/) or local storage.
+class ${className}Repository {
+  final Map<String, ${className}Model> _items = {};
+
+  Future<List<${className}Model>> getAll() async => _items.values.toList();
+
+  Future<${className}Model?> getById(String id) async => _items[id];
+
+  Future<void> save(${className}Model item) async {
+    _items[item.id] = item;
+  }
+
+  Future<void> delete(String id) async {
+    _items.remove(id);
+  }
+}
+''';
 }

@@ -21,7 +21,7 @@ class ArchitectureViolation {
 
 /// The project's layering rules.
 ///
-/// [architecture] is `clean`, `mvvm` or `mvc`; [package] is the app's package
+/// [architecture] is `clean`, `feature_first`, `mvvm` or `mvc`; [package] is the app's package
 /// name, so `package:<package>/...` imports are treated like relative ones.
 class ArchitectureRules {
   const ArchitectureRules({required this.architecture, required this.package});
@@ -83,7 +83,7 @@ class ArchitectureRules {
     }
 
     switch ((architecture, layer)) {
-      case ('clean', 'domain'):
+      case ('clean' || 'feature_first', 'domain'):
         forbid(
           'bunny_domain_layer',
           targetLayer == 'data' || targetLayer == 'presentation',
@@ -94,7 +94,7 @@ class ArchitectureRules {
           isUi || statePackages.contains(targetPackage),
           "The domain layer can't depend on UI or state management ($uri).",
         );
-      case ('clean', 'data'):
+      case ('clean' || 'feature_first', 'data'):
         forbid(
           'bunny_data_layer',
           targetLayer == 'presentation' || isUi,

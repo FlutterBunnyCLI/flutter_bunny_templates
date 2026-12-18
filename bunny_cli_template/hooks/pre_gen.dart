@@ -32,7 +32,9 @@ void run(HookContext context) {
   final projectName = context.vars['project_name'] as String;
   final architecture = context.vars['architecture'] as String;
   final organizationName = context.vars['bundle_identifier'] as String;
-  final stateManagement = context.vars['state_management'] as String;
+  final stateManagement =
+      canonicalStateManagement(context.vars['state_management'] as String);
+  context.vars['state_management'] = stateManagement;
   var features = context.vars['features'] as List<dynamic>;
   final modules = context.vars['modules'] as List<dynamic>;
 
@@ -333,9 +335,6 @@ void createModuleStructures(HookContext context, String projectName,
         baseDir = 'core';
       case 'MVC':
         baseDir = 'core';
-        break;
-      case 'Feature-Driven':
-        baseDir = 'shared/services';
         break;
       default:
         baseDir = 'core';

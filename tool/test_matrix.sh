@@ -28,6 +28,13 @@ CONFIGS=(
   "mvc_provider_graphql|MVC|Provider|GraphQL|[\"Network Layer\",\"Localization\"]|dev,prod"
   "clean_riverpod_chopper|Clean Architecture|Riverpod|Chopper|[\"Network Layer\",\"Push Notification\"]|"
   "mvc_bloc_http|MVC|Bloc|HTTP|[\"Theme Manager\"]|"
+  "feature_bloc_dio|Feature-First|Bloc|Dio|[\"Network Layer\",\"Localization\",\"Theme Manager\"]|dev,prod"
+  "feature_riverpod_http|Feature-First|Riverpod|HTTP|[\"Network Layer\",\"Localization\",\"Theme Manager\"]|"
+  "feature_getx_dio|Feature-First|GetX|Dio|[\"Network Layer\",\"Theme Manager\"]|"
+  "feature_provider_none|Feature-First|Provider|Dio|[\"Localization\"]|"
+  "mvvm_bloc_dio|MVVM|Bloc|Dio|[\"Theme Manager\"]|"
+  "clean_mobx_http|Clean Architecture|MobX|HTTP|[\"Network Layer\",\"Theme Manager\"]|"
+  "mvvm_redux_dio|MVVM|Redux|Dio|[\"Localization\",\"Theme Manager\"]|"
 )
 if [[ -n "${ONLY:-}" ]]; then
   selected=()
@@ -57,7 +64,7 @@ for version in $VERSIONS; do
     rm -rf "$app"
 
     cat > "$app.json" <<JSON
-{"project_name":"$app","bundle_identifier":"com.example.${app//_/}","architecture":"$arch","state_management":"$state","features":["Authentication"],"modules":$modules,"api_client":"$client","flutter_version":"$([[ $version == path ]] && echo '' || echo "$version")","flutter_command":"$flutter_cmd","flavors":"$flavors","tests":["Unit","Widget","Golden","E2E"],"e2e_framework":"$( [[ $name == clean_* ]] && echo Patrol || echo integration_test )","routing":"$(case $name in clean_bloc_*) echo go_router;; mvvm_*) echo auto_route;; *) echo Navigator;; esac)"}
+{"project_name":"$app","bundle_identifier":"com.example.${app//_/}","architecture":"$arch","state_management":"$state","features":["Authentication","Settings"],"modules":$modules,"api_client":"$client","flutter_version":"$([[ $version == path ]] && echo '' || echo "$version")","flutter_command":"$flutter_cmd","flavors":"$flavors","tests":["Unit","Widget","Golden","E2E"],"e2e_framework":"$( [[ $name == clean_* ]] && echo Patrol || echo integration_test )","routing":"$(case $name in clean_bloc_*|feature_riverpod_*) echo go_router;; mvvm_*) echo auto_route;; *) echo Navigator;; esac)"}
 JSON
 
     step="make"
